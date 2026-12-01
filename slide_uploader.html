@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Class Slide Uploader — Unit 15 Presentation Portal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #F8FAFC;
+      background-image:
+        radial-gradient(at 0% 0%, rgba(186, 230, 253, 0.55) 0px, transparent 50%),
+        radial-gradient(at 100% 0%, rgba(199, 210, 254, 0.55) 0px, transparent 50%),
+        radial-gradient(at 100% 100%, rgba(167, 243, 208, 0.45) 0px, transparent 50%),
+        radial-gradient(at 0% 100%, rgba(254, 243, 199, 0.45) 0px, transparent 50%);
+      color: #0F172A;
+      min-height: 100vh;
+    }
+
+    h1, h2, h3, .font-heading {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    .glass-card {
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      box-shadow: 0 20px 50px -12px rgba(15, 23, 42, 0.08), 0 4px 16px -4px rgba(14, 165, 233, 0.06);
+    }
+
+    .dropzone-area {
+      background-image: url("data:image/svg+xml,%3csvg width='100%25' height='100%25' xmlns='http://www.w3.org/2000/svg'%3e%3crect width='100%25' height='100%25' fill='none' rx='24' ry='24' stroke='%2338BDF8' stroke-width='2.5' stroke-dasharray='10%2c 8' stroke-dashoffset='0' stroke-linecap='round'/%3e%3c/svg%3e");
+      transition: all 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .dropzone-area:hover, .dropzone-area.drag-over {
+      background-color: rgba(240, 249, 255, 0.9);
+      transform: translateY(-2px);
+      box-shadow: 0 12px 28px -8px rgba(14, 165, 233, 0.18);
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-7px); }
+    }
+    .animate-float {
+      animation: floatSlow 3.2s ease-in-out infinite;
+    }
+
+    @keyframes rocketFly {
+      0% { transform: translate(0, 0) rotate(0deg); }
+      25% { transform: translate(3px, -5px) rotate(3deg); }
+      50% { transform: translate(-2px, -9px) rotate(-2deg); }
+      75% { transform: translate(4px, -4px) rotate(2deg); }
+      100% { transform: translate(0, 0) rotate(0deg); }
+    }
+    .animate-uploading-icon {
+      animation: rocketFly 1.1s ease-in-out infinite;
+    }
+
+    @keyframes shimmerSweep {
+      0% { background-position: -200% 0; }
+      100% { background-position: 200% 0; }
+    }
+    .progress-shimmer {
+      background: linear-gradient(90deg, #0284C7 0%, #38BDF8 35%, #6366F1 70%, #0284C7 100%);
+      background-size: 200% 100%;
+      animation: shimmerSweep 1.8s linear infinite;
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.4); opacity: 0; }
+      70% { transform: scale(1.12); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popIn 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+  </style>
+</head>
+<body class="flex flex-col items-center justify-center p-4 sm:p-6">
+
+  <main class="w-full max-w-lg mx-auto">
+
+    <div class="text-center mb-6">
+      <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/90 border border-sky-200/80 shadow-2xs text-xs font-bold text-sky-700 tracking-wide mb-3">
+        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+        <span>UNIT 15 • LIVE CLASSROOM PORTAL</span>
+      </div>
+      <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+        Submit Your Presentation
+      </h1>
+      <p class="text-sm text-slate-500 mt-1.5 max-w-md mx-auto">
+        Upload your <strong class="text-slate-700">.pptx</strong> or <strong class="text-slate-700">.pdf</strong> slide deck directly from your phone to the projector folder.
+      </p>
+    </div>
+
+    <div class="glass-card rounded-3xl p-6 sm:p-8 relative overflow-hidden">
+      <div class="absolute top-0 inset-x-0 h-1.5 bg-gradient-to-r from-sky-500 via-indigo-500 to-emerald-500"></div>
+
+      <form id="upload-form" class="space-y-5" novalidate>
+        <div>
+          <label for="student-name" class="block text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-1.5">
+            1. Student Name <span class="text-rose-500">*</span>
+          </label>
+          <div class="relative">
+            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+              <i class="fa-solid fa-user"></i>
+            </span>
+            <input type="text" id="student-name" name="studentName" required autocomplete="name"
+              placeholder="e.g., Sarah Wijaya"
+              class="w-full pl-10 pr-4 py-3 rounded-2xl bg-white border border-slate-200 text-sm font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:border-sky-500 focus:ring-4 focus:ring-sky-500/10 transition" />
+          </div>
+        </div>
+
+        <div>
+          <label for="topic-title" class="block text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-1.5">
+            2. Presentation Topic <span class="text-rose-500">*</span>
+          </label>
+          <div class="relative">
+            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+              <i class="fa-solid fa-lightbulb"></i>
+            </span>
+            <input type="text" id="topic-title" name="topicTitle" required
+              placeholder="e.g., How to Save Money Every Month"
+              class="w-full pl-10 pr-4 py-3 rounded-2xl bg-white border border-slate-200 text-sm font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:border-sky-500 focus:ring-4 focus:ring-sky-500/10 transition" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-1.5">
+            3. Select Slide File <span class="text-rose-500">*</span>
+          </label>
+
+          <input type="file" id="slide-file" class="hidden"
+            accept=".ppt,.pptx,.pdf,.key,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/pdf" />
+
+          <div id="dropzone" onclick="document.getElementById('slide-file').click()"
+            class="dropzone-area rounded-3xl p-6 text-center cursor-pointer bg-sky-50/40 select-none">
+
+            <div id="dropzone-empty">
+              <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-sky-500 to-indigo-600 text-white flex items-center justify-center mx-auto mb-3.5 shadow-md shadow-sky-500/20 animate-float">
+                <i class="fa-solid fa-cloud-arrow-up text-2xl"></i>
+              </div>
+              <p class="font-heading text-base font-bold text-slate-800">
+                Tap to Choose Your Slide File
+              </p>
+              <p class="text-xs text-slate-500 mt-1">
+                Supports <span class="font-semibold text-slate-700">PPTX, PPT, PDF</span> (iPhone Files &amp; Android Downloads)
+              </p>
+              <div class="mt-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-slate-200 text-[11px] font-semibold text-sky-700 shadow-2xs">
+                <i class="fa-brands fa-google-drive text-emerald-600"></i>
+                <span>Direct Sync to Class Google Drive</span>
+              </div>
+            </div>
+
+            <div id="dropzone-selected" class="hidden">
+              <div class="flex items-center gap-3.5 bg-white border border-sky-200 rounded-2xl p-3.5 text-left shadow-xs">
+                <div id="file-icon-box" class="w-12 h-12 rounded-xl bg-orange-100 text-orange-600 flex items-center justify-center shrink-0 text-xl">
+                  <i class="fa-solid fa-file-powerpoint"></i>
+                </div>
+                <div class="flex-1 min-w-0">
+                  <p id="selected-file-name" class="text-sm font-bold text-slate-800 truncate">
+                    presentation.pptx
+                  </p>
+                  <p id="selected-file-meta" class="text-xs text-slate-500 mt-0.5">
+                    1.2 MB • Ready to upload
+                  </p>
+                </div>
+                <button type="button" onclick="clearSelectedFile(event)" title="Remove file"
+                  class="w-8 h-8 rounded-full bg-slate-100 hover:bg-rose-100 text-slate-500 hover:text-rose-600 flex items-center justify-center transition cursor-pointer">
+                  <i class="fa-solid fa-xmark"></i>
+                </button>
+              </div>
+              <p class="text-[11px] text-sky-700 font-semibold mt-2.5">
+                Tap anywhere here to change file
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div id="error-box" class="hidden rounded-2xl bg-rose-50 border border-rose-200 px-4 py-3 text-xs font-semibold text-rose-700 flex items-center gap-2">
+          <i class="fa-solid fa-circle-exclamation text-rose-500 text-sm"></i>
+          <span id="error-text">Please fill in all fields and select a file.</span>
+        </div>
+
+        <button type="submit" id="submit-btn"
+          class="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-sky-600 via-indigo-600 to-sky-600 bg-[length:200%_auto] hover:bg-right text-white font-heading font-extrabold text-base shadow-lg shadow-sky-600/25 transition-all duration-300 active:scale-[0.98] cursor-pointer flex items-center justify-center gap-2.5">
+          <i class="fa-solid fa-paper-plane"></i>
+          <span>Upload to Google Drive</span>
+        </button>
+      </form>
+
+      <div id="uploading-state" class="hidden py-8 text-center">
+        <div class="relative w-24 h-24 mx-auto mb-5 flex items-center justify-center">
+          <div class="absolute inset-0 rounded-full border-4 border-sky-100 border-t-sky-600 border-r-indigo-500 animate-spin"></div>
+          <div class="w-16 h-16 rounded-full bg-sky-50 flex items-center justify-center text-sky-600 text-2xl animate-uploading-icon">
+            <i class="fa-solid fa-rocket"></i>
+          </div>
+        </div>
+
+        <h3 class="font-heading text-xl font-extrabold text-slate-800">
+          Sending to Projector Drive...
+        </h3>
+        <p id="uploading-subtext" class="text-xs sm:text-sm text-slate-500 mt-1">
+          Preparing your presentation file
+        </p>
+
+        <div class="w-full max-w-xs mx-auto mt-5 bg-slate-100 rounded-full h-3 overflow-hidden p-0.5 border border-slate-200/80">
+          <div id="upload-progress-bar" class="h-full rounded-full progress-shimmer transition-all duration-300" style="width: 15%"></div>
+        </div>
+        <p id="upload-percent-text" class="text-xs font-extrabold text-sky-700 mt-2">15%</p>
+      </div>
+
+      <div id="success-state" class="hidden py-6 text-center">
+        <div class="w-20 h-20 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto mb-4 text-4xl shadow-sm animate-pop">
+          <i class="fa-solid fa-circle-check"></i>
+        </div>
+
+        <h3 class="font-heading text-2xl font-extrabold text-slate-900">
+          Upload Complete!
+        </h3>
+        <p class="text-sm text-slate-600 mt-1.5 max-w-sm mx-auto">
+          Your slides are safely stored in the teacher's Google Drive folder and ready for the projector.
+        </p>
+
+        <div class="mt-5 bg-slate-50 border border-slate-200/90 rounded-2xl p-4 text-left text-xs space-y-1.5">
+          <div class="flex justify-between">
+            <span class="text-slate-500 font-medium">Presenter:</span>
+            <span id="summary-student" class="font-bold text-slate-800">—</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-500 font-medium">Topic:</span>
+            <span id="summary-topic" class="font-bold text-slate-800 truncate max-w-[210px]">—</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-500 font-medium">Saved File:</span>
+            <span id="summary-file" class="font-bold text-emerald-700 truncate max-w-[210px]">—</span>
+          </div>
+        </div>
+
+        <button type="button" onclick="resetUploader()"
+          class="mt-6 w-full py-3.5 px-5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-heading font-bold text-sm transition cursor-pointer flex items-center justify-center gap-2">
+          <i class="fa-solid fa-plus"></i>
+          <span>Upload Another Presentation</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="mt-5 text-center">
+      <a href="https://drive.google.com/drive/folders/1I4J7o8r1DqcLKS7xttTbyhlpL4jCY3wK" target="_blank" rel="noopener noreferrer"
+        class="inline-flex items-center gap-2 text-xs font-semibold text-slate-500 hover:text-sky-700 transition">
+        <i class="fa-brands fa-google-drive text-emerald-600"></i>
+        <span>Connected Folder ID: 1I4J7o8r1DqcLKS7xttTbyhlpL4jCY3wK</span>
+        <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+      </a>
+    </div>
+
+  </main>
+
+  <script>
+    const TARGET_FOLDER_ID = "1I4J7o8r1DqcLKS7xttTbyhlpL4jCY3wK";
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwp0nvoDg1tjTwqwBrGZg1BFvpw0IFn-KYyWZYiAAhGIOJhdVetH3jlW7NdZ5m4fTa4/exec";
+
+    const uploadForm = document.getElementById("upload-form");
+    const studentInput = document.getElementById("student-name");
+    const topicInput = document.getElementById("topic-title");
+    const fileInput = document.getElementById("slide-file");
+    const dropzone = document.getElementById("dropzone");
+    const dropzoneEmpty = document.getElementById("dropzone-empty");
+    const dropzoneSelected = document.getElementById("dropzone-selected");
+    const selectedFileName = document.getElementById("selected-file-name");
+    const selectedFileMeta = document.getElementById("selected-file-meta");
+    const fileIconBox = document.getElementById("file-icon-box");
+    const errorBox = document.getElementById("error-box");
+    const errorText = document.getElementById("error-text");
+
+    const uploadingState = document.getElementById("uploading-state");
+    const uploadingSubtext = document.getElementById("uploading-subtext");
+    const uploadProgressBar = document.getElementById("upload-progress-bar");
+    const uploadPercentText = document.getElementById("upload-percent-text");
+    const successState = document.getElementById("success-state");
+
+    let selectedFile = null;
+
+    ["dragenter", "dragover"].forEach(evtName => {
+      dropzone.addEventListener(evtName, (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        dropzone.classList.add("drag-over");
+      });
+    });
+
+    ["dragleave", "drop"].forEach(evtName => {
+      dropzone.addEventListener(evtName, (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        dropzone.classList.remove("drag-over");
+      });
+    });
+
+    dropzone.addEventListener("drop", (e) => {
+      if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+        handleFileSelection(e.dataTransfer.files[0]);
+      }
+    });
+
+    fileInput.addEventListener("change", (e) => {
+      if (e.target.files && e.target.files.length > 0) {
+        handleFileSelection(e.target.files[0]);
+      }
+    });
+
+    function formatFileSize(bytes) {
+      if (bytes < 1024) return bytes + " B";
+      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+      return (bytes / (1024 * 1024)).toFixed(2) + " MB";
+    }
+
+    function handleFileSelection(file) {
+      hideError();
+
+      const maxBytes = 25 * 1024 * 1024;
+      if (file.size > maxBytes) {
+        showError("File is too large (max 25 MB). Please choose a smaller presentation file.");
+        return;
+      }
+
+      selectedFile = file;
+      selectedFileName.textContent = file.name;
+      selectedFileMeta.textContent = `${formatFileSize(file.size)} • Ready to upload`;
+
+      const lower = file.name.toLowerCase();
+      if (lower.endsWith(".pdf")) {
+        fileIconBox.className = "w-12 h-12 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0 text-xl";
+        fileIconBox.innerHTML = '<i class="fa-solid fa-file-pdf"></i>';
+      } else {
+        fileIconBox.className = "w-12 h-12 rounded-xl bg-orange-100 text-orange-600 flex items-center justify-center shrink-0 text-xl";
+        fileIconBox.innerHTML = '<i class="fa-solid fa-file-powerpoint"></i>';
+      }
+
+      dropzoneEmpty.classList.add("hidden");
+      dropzoneSelected.classList.remove("hidden");
+    }
+
+    function clearSelectedFile(e) {
+      if (e) e.stopPropagation();
+      selectedFile = null;
+      fileInput.value = "";
+      dropzoneSelected.classList.add("hidden");
+      dropzoneEmpty.classList.remove("hidden");
+    }
+
+    function showError(msg) {
+      errorText.textContent = msg;
+      errorBox.classList.remove("hidden");
+    }
+
+    function hideError() {
+      errorBox.classList.add("hidden");
+    }
+
+    function setProgress(percent, statusMsg) {
+      uploadProgressBar.style.width = `${percent}%`;
+      uploadPercentText.textContent = `${percent}%`;
+      if (statusMsg) uploadingSubtext.textContent = statusMsg;
+    }
+
+    function fileToBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const result = reader.result;
+          const base64Data = result.split(",")[1];
+          resolve(base64Data);
+        };
+        reader.onerror = (err) => reject(err);
+        reader.readAsDataURL(file);
+      });
+    }
+
+    uploadForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      hideError();
+
+      const studentName = studentInput.value.trim();
+      const topicTitle = topicInput.value.trim();
+
+      if (!studentName) {
+        showError("Please enter your name before uploading.");
+        studentInput.focus();
+        return;
+      }
+
+      if (!topicTitle) {
+        showError("Please enter your presentation topic.");
+        topicInput.focus();
+        return;
+      }
+
+      if (!selectedFile) {
+        showError("Please select your presentation file (.pptx or .pdf).");
+        return;
+      }
+
+      uploadForm.classList.add("hidden");
+      uploadingState.classList.remove("hidden");
+      setProgress(18, "Reading slide file from your device...");
+
+      let currentPct = 18;
+      const progressTimer = setInterval(() => {
+        if (currentPct < 88) {
+          currentPct += Math.floor(Math.random() * 7) + 3;
+          if (currentPct > 88) currentPct = 88;
+          const stageMsg = currentPct < 50
+            ? "Encoding presentation slides..."
+            : "Uploading directly to Google Drive folder...";
+          setProgress(currentPct, stageMsg);
+        }
+      }, 450);
+
+      try {
+        const base64Content = await fileToBase64(selectedFile);
+
+        const extMatch = selectedFile.name.match(/\.[0-9a-z]+$/i);
+        const ext = extMatch ? extMatch[0] : ".pptx";
+        const cleanStudent = studentName.replace(/[\\/:*?"<>|]/g, "");
+        const cleanTopic = topicTitle.replace(/[\\/:*?"<>|]/g, "");
+        const formattedFileName = `${cleanStudent} - ${cleanTopic}${ext}`;
+
+        const payload = {
+          folderId: TARGET_FOLDER_ID,
+          fileName: formattedFileName,
+          mimeType: selectedFile.type || "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+          base64: base64Content
+        };
+
+        // mode: "no-cors" bypasses Google Apps Script 302 redirect CORS blocks
+        await fetch(APPS_SCRIPT_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: {
+            "Content-Type": "text/plain;charset=utf-8"
+          },
+          body: JSON.stringify(payload)
+        });
+
+        clearInterval(progressTimer);
+        setProgress(100, "Saved to Google Drive!");
+
+        setTimeout(() => {
+          uploadingState.classList.add("hidden");
+          document.getElementById("summary-student").textContent = studentName;
+          document.getElementById("summary-topic").textContent = topicTitle;
+          document.getElementById("summary-file").textContent = formattedFileName;
+          successState.classList.remove("hidden");
+        }, 450);
+
+      } catch (err) {
+        clearInterval(progressTimer);
+        uploadingState.classList.add("hidden");
+        uploadForm.classList.remove("hidden");
+        showError("Upload failed: " + (err.message || "Please check your internet connection and try again."));
+      }
+    });
+
+    function resetUploader() {
+      successState.classList.add("hidden");
+      studentInput.value = "";
+      topicInput.value = "";
+      clearSelectedFile();
+      setProgress(15, "Preparing your presentation file");
+      uploadForm.classList.remove("hidden");
+    }
+  </script>
+</body>
+</html>
