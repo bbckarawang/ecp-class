@@ -1,788 +1,711 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ECP Student - How Have You Changed?</title>
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<style>
-  :root {
-    --bg: #f0f4f8;
-    --card: #ffffff;
-    --primary: #4f46e5;
-    --accent: #f59e0b;
-    --teal: #059669;
-    --teal-light: #d1fae5;
-    --danger: #e11d48;
-    --danger-light: #ffe4e6;
-    --text: #1e293b;
-    --muted: #64748b;
-    --border: #cbd5e1;
-  }
-  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
-  body {
-    background: linear-gradient(160deg, #e0e7ff 0%, #f8fafc 55%, #fef3c7 100%);
-    color: var(--text);
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-    padding: 14px;
-    overflow-x: hidden;
-  }
-  .hidden { display: none !important; }
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mini Presentation & Signposting - Student App</title>
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-light: #eff6ff;
+      --primary-dark: #1e40af;
+      --accent: #0d9488;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --success-bg: #ecfdf5;
+      --success-text: #065f46;
+      --success-border: #6ee7b7;
+    }
+    * { box-sizing: border-box; font-family: 'Inter', 'Segoe UI', system-ui, sans-serif; }
+    body { background: var(--bg); color: var(--text); margin: 0; padding: 16px; line-height: 1.6; }
+    .container { max-width: 760px; margin: 0 auto; }
 
-  @keyframes bounceIn {
-    0% { transform: scale(0.85); opacity: 0; }
-    65% { transform: scale(1.03); }
-    100% { transform: scale(1); opacity: 1; }
-  }
-  @keyframes pulseRing {
-    0% { box-shadow: 0 0 0 0 rgba(79, 70, 229, 0.4); }
-    70% { box-shadow: 0 0 0 12px rgba(79, 70, 229, 0); }
-    100% { box-shadow: 0 0 0 0 rgba(79, 70, 229, 0); }
-  }
-  @keyframes floatWait {
-    0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(-8px); }
-  }
+    /* Centered Header */
+    .header-card {
+      background: linear-gradient(135deg, #1e3a8a, #2563eb);
+      color: white;
+      border-radius: 16px;
+      padding: 28px 20px;
+      margin-bottom: 20px;
+      text-align: center;
+      box-shadow: 0 10px 25px -5px rgba(37, 99, 235, 0.25);
+    }
+    .header-card h1 { font-size: 1.55rem; margin: 0 0 6px; font-weight: 700; letter-spacing: -0.01em; }
+    .header-card p { margin: 0; font-size: 0.95rem; color: #dbeafe; }
 
-  button {
-    cursor: pointer;
-    border: none;
-    border-radius: 14px;
-    font-weight: 800;
-    transition: transform 0.12s, background 0.2s;
-  }
-  button:active:not(:disabled) { transform: scale(0.95); }
-  button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .card {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 24px;
+      margin-bottom: 20px;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
+      border: 1px solid var(--border);
+    }
+    h2 { font-size: 1.2rem; margin: 0 0 14px; color: var(--primary-dark); display: flex; align-items: center; justify-content: space-between; }
+    .step-pill { background: var(--primary-light); color: var(--primary); font-size: 0.8rem; padding: 4px 12px; border-radius: 99px; font-weight: 700; }
+    .badge { display: inline-block; background: #dbeafe; color: var(--primary-dark); padding: 3px 10px; border-radius: 99px; font-size: 0.8rem; font-weight: 700; }
 
-  .container {
-    max-width: 500px;
-    width: 100%;
-    margin: auto;
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-  }
+    input[type="text"], textarea {
+      width: 100%; padding: 12px 14px; border: 1.5px solid #cbd5e1; border-radius: 10px;
+      font-size: 1rem; margin-top: 6px; transition: border-color 0.2s;
+    }
+    input[type="text"]:focus, textarea:focus { outline: none; border-color: var(--primary); }
 
-  /* Custom Modal Overlay (Replaces native alert & confirm) */
-  .custom-modal-overlay {
-    position: fixed;
-    inset: 0;
-    background: rgba(15, 23, 42, 0.65);
-    backdrop-filter: blur(5px);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 999;
-    padding: 20px;
-  }
-  .custom-modal-box {
-    background: var(--card);
-    border-radius: 24px;
-    padding: 28px 22px;
-    max-width: 380px;
-    width: 100%;
-    text-align: center;
-    box-shadow: 0 20px 45px rgba(15, 23, 42, 0.25);
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-    animation: bounceIn 0.28s ease-out;
-  }
-  .modal-icon {
-    font-size: 3.2rem;
-    line-height: 1;
-  }
-  .modal-title {
-    font-size: 1.35rem;
-    font-weight: 900;
-    color: var(--text);
-  }
-  .modal-desc {
-    font-size: 0.98rem;
-    color: var(--muted);
-    line-height: 1.45;
-  }
-  .modal-actions {
-    display: flex;
-    gap: 10px;
-    margin-top: 6px;
-  }
-  .modal-actions button {
-    flex: 1;
-    padding: 14px 12px;
-    font-size: 1rem;
-  }
-  .btn-modal-cancel {
-    background: #f1f5f9;
-    color: var(--text);
-    border: 1px solid var(--border);
-  }
-  .btn-modal-danger {
-    background: var(--danger);
-    color: #fff;
-    box-shadow: 0 4px 12px rgba(225, 29, 72, 0.3);
-  }
-  .btn-modal-primary {
-    background: var(--primary);
-    color: #fff;
-    box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3);
-  }
+    button {
+      background: var(--primary); color: white; border: none; padding: 14px 22px; border-radius: 10px;
+      font-size: 1rem; font-weight: 600; cursor: pointer; width: 100%; margin-top: 16px;
+      transition: all 0.2s; box-shadow: 0 4px 10px rgba(37, 99, 235, 0.2);
+    }
+    button:hover:not(:disabled) { background: var(--primary-dark); transform: translateY(-1px); }
+    button:disabled { background: #94a3b8; cursor: not-allowed; box-shadow: none; transform: none; }
+    .btn-next { background: var(--accent); box-shadow: 0 4px 10px rgba(13, 148, 136, 0.2); }
+    .btn-next:hover:not(:disabled) { background: #0f766e; }
 
-  /* Join Screen */
-  .join-card {
-    background: var(--card);
-    border-radius: 24px;
-    padding: 32px 24px;
-    box-shadow: 0 15px 35px rgba(79, 70, 229, 0.12);
-    text-align: center;
-    display: flex;
-    flex-direction: column;
-    gap: 18px;
-    animation: bounceIn 0.45s ease-out;
-  }
-  .badge {
-    align-self: center;
-    background: #e0e7ff;
-    color: var(--primary);
-    padding: 6px 14px;
-    border-radius: 999px;
-    font-size: 0.85rem;
-    font-weight: 800;
-    text-transform: uppercase;
-  }
-  .join-card h1 { font-size: 1.8rem; color: var(--text); }
-  .join-card input {
-    width: 100%;
-    min-width: 0;
-    padding: 16px;
-    border-radius: 14px;
-    border: 2px solid var(--border);
-    font-size: 1.2rem;
-    font-weight: 700;
-    text-align: center;
-    color: var(--text);
-    background: #f8fafc;
-  }
-  .join-card input:focus { outline: none; border-color: var(--primary); background: #fff; }
-  .btn-primary {
-    background: var(--primary);
-    color: #fff;
-    padding: 16px;
-    font-size: 1.15rem;
-    animation: pulseRing 2s infinite;
-  }
+    /* Unique Pulse Wave Loading Overlay */
+    .loader-overlay {
+      position: fixed; inset: 0; background: rgba(248, 250, 252, 0.92); backdrop-filter: blur(4px);
+      display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 999;
+    }
+    .wave-bars { display: flex; gap: 6px; height: 40px; align-items: center; }
+    .wave-bars span {
+      width: 6px; height: 16px; background: var(--primary); border-radius: 99px;
+      animation: wavePulse 1s infinite ease-in-out;
+    }
+    .wave-bars span:nth-child(2) { animation-delay: 0.15s; background: #3b82f6; }
+    .wave-bars span:nth-child(3) { animation-delay: 0.3s; background: var(--accent); }
+    .wave-bars span:nth-child(4) { animation-delay: 0.45s; background: #3b82f6; }
+    .wave-bars span:nth-child(5) { animation-delay: 0.6s; }
+    @keyframes wavePulse {
+      0%, 100% { height: 14px; opacity: 0.5; }
+      50% { height: 40px; opacity: 1; }
+    }
+    .loader-text { margin-top: 14px; font-weight: 600; color: var(--primary-dark); font-size: 0.95rem; }
 
-  /* Active Game Header */
-  .st-header {
-    background: var(--card);
-    padding: 12px 16px;
-    border-radius: 16px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 8px;
-    box-shadow: 0 4px 15px rgba(0,0,0,0.05);
-    border-bottom: 4px solid var(--primary);
-  }
-  .header-right {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  .anon-pill {
-    background: var(--teal-light);
-    color: var(--teal);
-    padding: 6px 10px;
-    border-radius: 999px;
-    font-weight: 800;
-    font-size: 0.78rem;
-  }
-  .btn-exit {
-    background: var(--danger-light);
-    color: var(--danger);
-    padding: 6px 12px;
-    border-radius: 10px;
-    font-size: 0.85rem;
-    border: 1px solid #fda4af;
-  }
+    /* Exercise 1: Line Matching UI */
+    .match-wrapper { position: relative; display: flex; justify-content: space-between; gap: 28px; margin: 16px 0; user-select: none; }
+    .match-col { width: 46%; display: flex; flex-direction: column; gap: 12px; z-index: 2; }
+    .match-node {
+      background: #f8fafc; border: 2px solid #cbd5e1; border-radius: 10px; padding: 12px 14px;
+      font-size: 0.9rem; font-weight: 600; cursor: pointer; transition: all 0.2s;
+      min-height: 58px; display: flex; align-items: center; justify-content: space-between;
+    }
+    .match-node:hover { border-color: var(--primary); background: var(--primary-light); }
+    .match-node.selected { border-color: #f59e0b; background: #fef3c7; box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.2); }
+    .match-node.connected { border-color: var(--primary); background: #dbeafe; color: var(--primary-dark); }
+    .dot { width: 12px; height: 12px; border-radius: 50%; background: #94a3b8; flex-shrink: 0; }
+    .match-node.connected .dot { background: var(--primary); }
+    .match-node.selected .dot { background: #f59e0b; }
+    #matchSvg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
+    .btn-clear-lines {
+      background: transparent; color: var(--muted); border: 1px solid #cbd5e1; padding: 6px 12px;
+      font-size: 0.8rem; width: auto; margin-top: 0; box-shadow: none;
+    }
 
-  .st-card {
-    background: var(--card);
-    border-radius: 22px;
-    padding: 20px 18px;
-    box-shadow: 0 10px 25px rgba(0,0,0,0.06);
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-    animation: bounceIn 0.35s ease-out;
-  }
+    /* Exercise 2: Click-to-Fill Word Bank */
+    .word-bank {
+      display: flex; flex-wrap: wrap; gap: 8px; background: #f8fafc; padding: 14px;
+      border-radius: 12px; border: 1.5px dashed #94a3b8; margin-bottom: 14px;
+    }
+    .word-chip {
+      background: white; border: 1.5px solid var(--primary); color: var(--primary-dark);
+      padding: 6px 14px; border-radius: 99px; font-size: 0.9rem; font-weight: 600;
+      cursor: pointer; transition: 0.2s; box-shadow: 0 2px 4px rgba(0,0,0,0.04);
+    }
+    .word-chip:hover:not(.used) { background: var(--primary); color: white; }
+    .word-chip.used { opacity: 0.35; cursor: not-allowed; border-color: #cbd5e1; color: #64748b; }
+    .cloze-box { background: #f8fafc; padding: 18px; border-radius: 12px; font-size: 1rem; line-height: 2.2; border: 1px solid var(--border); }
+    .blank-slot {
+      display: inline-block; min-width: 155px; padding: 2px 12px; margin: 0 4px;
+      border-bottom: 2px solid var(--primary); background: white; border-radius: 6px;
+      color: var(--primary-dark); font-weight: 700; text-align: center; cursor: pointer;
+      vertical-align: middle; min-height: 32px; line-height: 26px; font-size: 0.92rem;
+    }
+    .blank-slot.empty { color: #94a3b8; font-weight: 500; border-bottom-style: dashed; }
 
-  /* Waiting Room Card */
-  .waiting-card {
-    text-align: center;
-    padding: 38px 20px;
-    align-items: center;
-  }
-  .waiting-icon { font-size: 4rem; animation: floatWait 2s ease-in-out infinite; }
+    /* Feedback Banner */
+    .result-banner {
+      background: var(--success-bg); border: 1.5px solid var(--success-border); color: var(--success-text);
+      padding: 16px; border-radius: 12px; margin-top: 16px; font-weight: 600; text-align: center;
+    }
 
-  .st-word-cloud {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    justify-content: center;
-    margin: 8px 0;
-  }
-  .st-word-btn {
-    background: #f1f5f9;
-    color: var(--text);
-    border: 2px solid #cbd5e1;
-    padding: 12px 16px;
-    font-size: 1.25rem;
-  }
-  .st-word-btn.selected {
-    background: var(--accent);
-    color: #fff;
-    border-color: #d97706;
-    transform: scale(1.06);
-    box-shadow: 0 4px 12px rgba(245, 158, 11, 0.35);
-  }
-  .st-no-err-btn {
-    background: var(--teal-light);
-    color: var(--teal);
-    border: 2px solid #6ee7b7;
-    padding: 15px;
-    font-size: 1.1rem;
-    width: 100%;
-  }
-  .st-no-err-btn.selected { background: var(--teal); color: #fff; border-color: #047857; }
+    /* Partner Sync Card */
+    .partner-box {
+      background: linear-gradient(to right, #eff6ff, #f0fdfa);
+      border: 1.5px solid #93c5fd; border-radius: 14px; padding: 16px; margin-bottom: 20px;
+    }
+    .partner-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .pair-pill { background: white; border: 1px solid #bfdbfe; padding: 6px 14px; border-radius: 99px; font-size: 0.88rem; font-weight: 600; color: #1e3a8a; }
+    .pair-pill.my-pair { background: var(--primary); color: white; border-color: var(--primary-dark); box-shadow: 0 3px 8px rgba(37,99,235,0.25); }
 
-  textarea.st-bio-input {
-    width: 100%;
-    min-height: 170px;
-    background: #f8fafc;
-    color: var(--text);
-    border: 2px solid var(--border);
-    border-radius: 14px;
-    padding: 14px;
-    font-size: 1.05rem;
-    line-height: 1.5;
-  }
-  textarea.st-bio-input:focus { outline: none; border-color: var(--primary); background: #fff; }
+    /* Mystery Cards */
+    .cards-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 16px 0; }
+    @media (max-width: 560px) { .cards-grid { grid-template-columns: 1fr; } }
+    .mystery-card { height: 155px; perspective: 1000px; cursor: pointer; }
+    .card-inner { position: relative; width: 100%; height: 100%; text-align: center; transition: transform 0.6s; transform-style: preserve-3d; }
+    .mystery-card.flipped .card-inner { transform: rotateY(180deg); }
+    .card-front, .card-back {
+      position: absolute; width: 100%; height: 100%; backface-visibility: hidden; border-radius: 14px;
+      display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 14px;
+    }
+    .card-front { background: linear-gradient(135deg, #2563eb, #1d4ed8); color: white; font-weight: 700; font-size: 1.2rem; }
+    .card-back { background: #fefce8; border: 2px solid #eab308; color: #854d0e; transform: rotateY(180deg); }
+    .card-back h4 { margin: 0 0 4px; font-size: 0.85rem; text-transform: uppercase; }
+    .card-back p { margin: 4px 0 0; font-size: 0.82rem; line-height: 1.3; }
 
-  /* FIXED RESPONSIVE EMOJI BOX (Keyboard enabled + Quick Picker) */
-  .emoji-display-row {
-    display: flex;
-    gap: 8px;
-    align-items: stretch;
-    width: 100%;
-  }
-  input.st-emoji-input {
-    flex: 1;
-    min-width: 0;
-    width: 100%;
-    background: #f8fafc;
-    color: var(--text);
-    border: 2px solid var(--border);
-    border-radius: 14px;
-    padding: 12px 10px;
-    font-size: 2.2rem;
-    text-align: center;
-  }
-  input.st-emoji-input::placeholder {
-    font-size: 1rem;
-    font-weight: 600;
-    color: var(--muted);
-  }
-  input.st-emoji-input:focus { outline: none; border-color: var(--primary); background: #fff; }
-  .btn-clear-emoji {
-    flex-shrink: 0;
-    background: #fee2e2;
-    color: #dc2626;
-    padding: 0 16px;
-    font-size: 1.3rem;
-    border-radius: 14px;
-    border: 2px solid #fecaca;
-  }
-  .emoji-picker-box {
-    background: #f8fafc;
-    border: 2px solid #e2e8f0;
-    border-radius: 16px;
-    padding: 10px;
-    max-height: 210px;
-    overflow-y: auto;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-  .emoji-cat-title {
-    font-size: 0.75rem;
-    font-weight: 800;
-    color: var(--muted);
-    text-transform: uppercase;
-    margin-bottom: 4px;
-  }
-  .emoji-grid-picker {
-    display: grid;
-    grid-template-columns: repeat(6, 1fr);
-    gap: 6px;
-  }
-  .emoji-item-btn {
-    background: #ffffff;
-    border: 1px solid #e2e8f0;
-    font-size: 1.55rem;
-    padding: 6px 0;
-    border-radius: 10px;
-  }
-  .emoji-item-btn:active { background: #e0e7ff; transform: scale(0.9); }
-
-  .status-banner {
-    background: var(--teal-light);
-    border: 2px solid #6ee7b7;
-    color: #065f46;
-    padding: 14px;
-    border-radius: 14px;
-    text-align: center;
-    font-weight: 800;
-    font-size: 1rem;
-    animation: bounceIn 0.3s ease-out;
-  }
-  .locked-banner {
-    background: var(--danger-light);
-    border: 2px solid #fda4af;
-    color: #9f1239;
-    padding: 14px;
-    border-radius: 14px;
-    text-align: center;
-    font-weight: 800;
-    font-size: 1rem;
-  }
-</style>
+    .hidden { display: none !important; }
+  </style>
 </head>
 <body>
 
-<!-- CUSTOM EXIT CONFIRMATION MODAL -->
-<div class="custom-modal-overlay hidden" id="exitConfirmModal">
-  <div class="custom-modal-box">
-    <div class="modal-icon">🚪</div>
-    <div class="modal-title">Keluar dari Room?</div>
-    <div class="modal-desc">Kamu akan keluar dari sesi kelas saat ini. Yakin ingin keluar?</div>
-    <div class="modal-actions">
-      <button class="btn-modal-cancel" onclick="closeExitModal()">Batal</button>
-      <button class="btn-modal-danger" onclick="confirmExitRoom()">Ya, Keluar</button>
-    </div>
+<!-- Custom Aesthetic Loader -->
+<div id="loaderOverlay" class="loader-overlay hidden">
+  <div class="wave-bars">
+    <span></span><span></span><span></span><span></span><span></span>
   </div>
-</div>
-
-<!-- CUSTOM DISCONNECTED MODAL -->
-<div class="custom-modal-overlay hidden" id="disconnectModal">
-  <div class="custom-modal-box">
-    <div class="modal-icon">📡</div>
-    <div class="modal-title">Sesi Terputus</div>
-    <div class="modal-desc">Koneksi ke Game Master terputus atau sesi kelas telah berakhir.</div>
-    <div class="modal-actions">
-      <button class="btn-modal-primary" onclick="handleDisconnectAcknowledge()">Kembali ke Lobby</button>
-    </div>
-  </div>
+  <div class="loader-text" id="loaderText">Loading...</div>
 </div>
 
 <div class="container">
-  <!-- 1. JOIN CARD -->
-  <div class="join-card" id="joinCard">
-    <div class="badge">ECP Interactive Class</div>
-    <div style="font-size: 3.5rem;">🚀</div>
-    <h1>"How Have You Changed?"</h1>
-    <p style="color:var(--muted); font-size:1rem;">Enter your name to join the lobby!</p>
-    <input type="text" id="studentNameInput" placeholder="Type your name..." maxlength="20" onkeydown="if(event.key==='Enter') joinClass(false)">
-    <button class="btn-primary" id="joinBtn" onclick="joinClass(false)">Join Lobby ▶</button>
-    <div id="statusMsg" style="color:var(--danger); font-weight:700; font-size:0.95rem;"></div>
+  <!-- Centered Title -->
+  <div class="header-card">
+    <h1>Mini Presentation & Signposting</h1>
+    <p>Interactive Worksheet & Role-Play for Adult Learners</p>
   </div>
 
-  <!-- 2. STUDENT GAME AREA -->
-  <div id="gameArea" class="hidden" style="display:flex; flex-direction:column; gap:14px;">
-    <div class="st-header">
-      <div>
-        <div style="font-size:0.7rem; color:var(--muted); font-weight:700;">PLAYER</div>
-        <div style="font-weight:900; font-size:1.1rem; color:var(--primary);" id="stNameDisplay">Student</div>
-      </div>
-      <div class="header-right">
-        <div class="anon-pill">🕵️ ANONYMOUS</div>
-        <button class="btn-exit" onclick="openExitModal()">Exit 🚪</button>
-      </div>
-    </div>
+  <!-- Step 0: Name Entry -->
+  <div class="card" id="loginSection">
+    <h2>Welcome to Class</h2>
+    <label for="studentNameInput" style="font-weight:600; color:var(--muted);">Please enter your name to begin:</label>
+    <input type="text" id="studentNameInput" placeholder="e.g., Alex Morgan">
+    <button id="btnStart" onclick="registerStudent()">Start Activity</button>
+  </div>
 
-    <!-- Waiting Room before GM clicks Start -->
-    <div class="st-card waiting-card" id="stWaitingCard">
-      <div class="waiting-icon">⏳</div>
-      <h2 style="color:var(--primary); font-size:1.45rem;">You're in the Lobby!</h2>
-      <p style="color:var(--muted); font-size:1rem; line-height:1.5;">
-        Look at the projector screen to see your name.<br>
-        Waiting for the <strong>Game Master</strong> to start Question 1...
+  <!-- PAGE 1: WORKSHEET -->
+  <div id="page1" class="hidden">
+    <div class="card">
+      <h2>
+        <span>Part 1: Worksheet</span>
+        <span class="step-pill">Page 1 of 2</span>
+      </h2>
+      <p style="margin-top:0; font-size:0.9rem; color:var(--muted);">
+        Student: <strong id="p1Name" style="color:var(--text);"></strong> <span class="badge" id="p1Id"></span>
       </p>
-    </div>
 
-    <!-- Stage 1 -->
-    <div class="st-card hidden" id="stStage1">
-      <div style="color:var(--primary); font-weight:900; text-transform:uppercase;" id="stQLabel">Question 1 / 10</div>
-      <p style="color:var(--muted); font-size:0.98rem;">Tap the <strong>ONE WRONG WORD</strong> (1 chance only!):</p>
+      <!-- Exercise 1: Draw Line Matching -->
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:18px;">
+        <strong>Exercise 1: Match the Expressions</strong>
+        <button type="button" class="btn-clear-lines" id="btnResetLines" onclick="resetLines()">Reset Lines</button>
+      </div>
+      <p style="font-size:0.88rem; color:var(--muted); margin:4px 0 10px;">
+        Tap an expression on the left, then tap its matching function on the right to draw a line.
+      </p>
 
-      <div class="st-word-cloud" id="stWordCloud"></div>
-
-      <button class="st-no-err-btn" id="stNoErrBtn" onclick="studentSelectAnswer('NO_ERROR')">✅ 100% Correct (No Error)</button>
-
-      <div id="stS1Status"></div>
-    </div>
-
-    <!-- Stage 2 -->
-    <div class="st-card hidden" id="stStage2">
-      <div style="color:var(--primary); font-weight:900; text-transform:uppercase;">Stage 2: Fix the Bio / Chat!</div>
-      <p style="color:var(--muted); font-size:0.95rem;">Fix the <strong>5 grammar mistakes</strong> in the text below, then tap Send:</p>
-      <textarea class="st-bio-input" id="stBioTextarea">Hi guys! Long time no see. My life has changed a lot! First, I have start a new job in 2025. I also have lose weight for 4 kilograms because I go to the gym last month. Now, I am more busier, but I am more happy than before!</textarea>
-      <button class="btn-primary" style="animation:none;" onclick="studentSubmitBio()">Send My Revision 🚀</button>
-      <div id="stS2Status"></div>
-    </div>
-
-    <!-- Stage 3: Both Keyboard Input & Built-in Emoji Picker -->
-    <div class="st-card hidden" id="stStage3">
-      <div style="color:var(--primary); font-weight:900; text-transform:uppercase;">Stage 3: Mystery Emoji Story</div>
-      <p style="color:var(--muted); font-size:0.95rem;">Type from your keyboard <strong>OR</strong> tap 1–3 emojis below:</p>
-      
-      <div class="emoji-display-row">
-        <input type="text" class="st-emoji-input" id="stEmojiInput" placeholder="Tap here or pick below..." maxlength="15">
-        <button class="btn-clear-emoji" onclick="clearEmoji()" title="Clear">⌫</button>
+      <div class="match-wrapper" id="matchWrapper">
+        <svg id="matchSvg"></svg>
+        <div class="match-col" id="leftCol"></div>
+        <div class="match-col" id="rightCol"></div>
       </div>
 
-      <div class="emoji-picker-box">
-        <div>
-          <div class="emoji-cat-title">💼 Work, Money & Lifestyle</div>
-          <div class="emoji-grid-picker">
-            <button class="emoji-item-btn" onclick="addEmoji('💼')">💼</button>
-            <button class="emoji-item-btn" onclick="addEmoji('🎓')">🎓</button>
-            <button class="emoji-item-btn" onclick="addEmoji('💰')">💰</button>
-            <button class="emoji-item-btn" onclick="addEmoji('💸')">💸</button>
-            <button class="emoji-item-btn" onclick="addEmoji('🏠')">🏠</button>
-            <button class="emoji-item-btn" onclick="addEmoji('🏍️')">🏍️</button>
-            <button class="emoji-item-btn" onclick="addEmoji('🚗')">🚗</button>
-            <button class="emoji-item-btn" onclick="addEmoji('✈️')">✈️</button>
-            <button class="emoji-item-btn" onclick="addEmoji('📱')">📱</button>
-            <button class="emoji-item-btn" onclick="addEmoji('💻')">💻</button>
-            <button class="emoji-item-btn" onclick="addEmoji('📚')">📚</button>
-            <button class="emoji-item-btn" onclick="addEmoji('☕')">☕</button>
-          </div>
-        </div>
+      <!-- Exercise 2: Click-to-Fill Blanks -->
+      <p style="margin-top:24px; margin-bottom:6px;"><strong>Exercise 2: Fill in the Blanks</strong><br>
+      <span style="font-size:0.88rem; color:var(--muted);">Tap a phrase from the box below to fill in the next empty space. Tap a filled space to remove it.</span></p>
 
-        <div>
-          <div class="emoji-cat-title">🏋️‍♂️ Health & Appearance</div>
-          <div class="emoji-grid-picker">
-            <button class="emoji-item-btn" onclick="addEmoji('🏋️‍♂️')">🏋️‍♂️</button>
-            <button class="emoji-item-btn" onclick="addEmoji('🏃‍♂️')">🏃‍♂️</button>
-            <button class="emoji-item-btn" onclick="addEmoji('🥗')">🥗</button>
-            <button class="emoji-item-btn" onclick="addEmoji('🍔')">🍔</button>
-            <button class="emoji-item-btn" onclick="addEmoji('💇‍♂️')">💇‍♂️</button>
-            <button class="emoji-item-btn" onclick="addEmoji('🧔')">🧔</button>
-            <button class="emoji-item-btn" onclick="addEmoji('💪')">💪</button>
-            <button class="emoji-item-btn" onclick="addEmoji('😴')">😴</button>
-            <button class="emoji-item-btn" onclick="addEmoji('🧘‍♂️')">🧘‍♂️</button>
-            <button class="emoji-item-btn" onclick="addEmoji('🩺')">🩺</button>
-            <button class="emoji-item-btn" onclick="addEmoji('⚖️')">⚖️</button>
-            <button class="emoji-item-btn" onclick="addEmoji('✨')">✨</button>
-          </div>
-        </div>
+      <div class="word-bank" id="wordBank"></div>
 
-        <div>
-          <div class="emoji-cat-title">😊 Emotions & Relationships</div>
-          <div class="emoji-grid-picker">
-            <button class="emoji-item-btn" onclick="addEmoji('😊')">😊</button>
-            <button class="emoji-item-btn" onclick="addEmoji('🥳')">🥳</button>
-            <button class="emoji-item-btn" onclick="addEmoji('😎')">😎</button>
-            <button class="emoji-item-btn" onclick="addEmoji('❤️')">❤️</button>
-            <button class="emoji-item-btn" onclick="addEmoji('💍')">💍</button>
-            <button class="emoji-item-btn" onclick="addEmoji('💔')">💔</button>
-            <button class="emoji-item-btn" onclick="addEmoji('🥹')">🥹</button>
-            <button class="emoji-item-btn" onclick="addEmoji('🤯')">🤯</button>
-            <button class="emoji-item-btn" onclick="addEmoji('😵‍💫')">😵‍💫</button>
-            <button class="emoji-item-btn" onclick="addEmoji('🔥')">🔥</button>
-            <button class="emoji-item-btn" onclick="addEmoji('🌱')">🌱</button>
-            <button class="emoji-item-btn" onclick="addEmoji('🙏')">🙏</button>
-          </div>
-        </div>
+      <div class="cloze-box">
+        "Good morning, everyone. Today, I want to talk about healthy habits at the office. 
+        <span class="blank-slot empty" id="slot-1" onclick="clearSlot(1)">(1) ______</span> drinking enough water. 
+        <span class="blank-slot empty" id="slot-2" onclick="clearSlot(2)">(2) ______</span>, we should drink at least 8 glasses of water a day. 
+        <span class="blank-slot empty" id="slot-3" onclick="clearSlot(3)">(3) ______</span>, bringing a water bottle to your desk is very helpful. Well, 
+        <span class="blank-slot empty" id="slot-4" onclick="clearSlot(4)">(4) ______</span> of my presentation. 
+        <span class="blank-slot empty" id="slot-5" onclick="clearSlot(5)">(5) ______</span> for your attention."
       </div>
 
-      <button class="btn-primary" style="background:var(--accent); animation:none;" onclick="studentSubmitEmoji()">Send Mystery Emojis 🎭</button>
-      <div id="stS3Status"></div>
+      <button id="btnSubmitWorksheet" onclick="submitWorksheet()">Submit Answers</button>
+
+      <!-- Result Banner (Only Exercise 1 Score + Thank You) -->
+      <div id="worksheetResult" class="result-banner hidden"></div>
+      <button id="btnGoPage2" class="btn-next hidden" onclick="goToPage2()">Continue to Part 2: Role-Play &rarr;</button>
+    </div>
+  </div>
+
+  <!-- PAGE 2: ROLE-PLAY & PARTNER MATCH -->
+  <div id="page2" class="hidden">
+    <!-- Live Partner Banner -->
+    <div class="partner-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <div>Hello, <strong id="p2Name"></strong>! <span class="badge" id="p2Id"></span></div>
+        <span style="font-size:0.82rem; color:var(--accent); font-weight:700;">● Live Partner Sync</span>
+      </div>
+      <div id="myPartnerBanner" style="margin-top:10px; font-weight:700; color:var(--primary-dark); font-size:1.05rem;">
+        Waiting for the teacher to shuffle partners...
+      </div>
+      <div class="partner-list" id="allPairsList"></div>
+    </div>
+
+    <!-- Role Play Card -->
+    <div class="card">
+      <h2>
+        <span>Part 2: Role-Play Activity</span>
+        <span class="step-pill">Page 2 of 2</span>
+      </h2>
+      <p style="font-size:0.9rem; color:var(--muted);">
+        1. Tap <strong>one mystery card</strong> below to get your speaking topic.<br>
+        2. Complete the <em>Speaking Frame</em> to prepare a 1–2 minute mini presentation for your partner.
+      </p>
+
+      <div class="cards-grid" id="cardsGrid"></div>
+
+      <div id="speakingFrameSection" class="hidden" style="margin-top:16px;">
+        <div style="background:#fef9c3; padding:12px 14px; border-radius:10px; margin-bottom:14px; border-left:4px solid #eab308;">
+          <strong>Your Topic:</strong> <span id="chosenTopicTitle"></span>
+        </div>
+
+        <label><strong>1. Opening & Main Point:</strong><br>
+        <small style="color:var(--muted);">"Hello everyone. First of all, I'd like to talk about [topic]. For example, [give 1 example/detail]."</small></label>
+        <textarea id="frame1" rows="2" placeholder="Write your opening sentences here..."></textarea>
+
+        <label style="display:block; margin-top:12px;"><strong>2. Moving On & Opinion:</strong><br>
+        <small style="color:var(--muted);">"Let's now move on to why I like it. In my opinion, [give your reason/opinion]."</small></label>
+        <textarea id="frame2" rows="2" placeholder="Write your opinion here..."></textarea>
+
+        <label style="display:block; margin-top:12px;"><strong>3. Closing & Summary:</strong><br>
+        <small style="color:var(--muted);">"Well, this brings me to the end of my presentation. To sum up, [give 1 summary sentence]."</small></label>
+        <textarea id="frame3" rows="2" placeholder="Write your summary here..."></textarea>
+
+        <div style="font-size:0.9rem; background:#f1f5f9; padding:12px; border-radius:10px; margin-top:12px;">
+          <strong>4. Q&A and Final Goodbye (Say this at the end):</strong><br>
+          <em>"Are there any questions? ... Thank you very much for your attention."</em>
+        </div>
+
+        <button id="btnSubmitRoleplay" onclick="submitRoleplay()">Save Speaking Notes</button>
+        <div id="roleplayResult" class="result-banner hidden"></div>
+      </div>
     </div>
   </div>
 </div>
 
 <script>
-  const FIXED_ROOM_ID = "ECP-LIVE-CLASSROOM-2026";
+  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycby8mlxSK1dYsovyCJMewWnVkHs5qKIcHyWK0s6pVHxpXrADZogaXT6pSp2WUne3eY93/exec";
 
-  const questions = [
-    ["I", "have", "grown", "my", "bread", "for", "two", "months."],
-    ["I", "have", "moved", "to", "a", "new", "kos", "last", "month."],
-    ["Now,", "I", "am", "more", "healthier", "than", "before."],
-    ["I", "have", "buy", "a", "new", "motorcycle."],
-    ["I", "meet", "someone", "special", "two", "weeks", "ago."],
-    ["I", "am", "more", "patient", "and", "more", "disciplined", "than", "before."],
-    ["I", "have", "lose", "weight", "for", "about", "5", "kilograms."],
-    ["I", "started", "a", "new", "job", "in", "2025."],
-    ["I", "am", "stronger", "and", "more", "confident", "than", "before."],
-    ["I", "have", "save", "more", "money", "this", "year."]
+  let currentStudent = { id: "", name: "", selectedTopic: "" };
+  let worksheetLocked = false;
+  let roleplayLocked = false;
+  let cardChosen = false;
+  let partnerAnnounced = false;
+  let lastPairsSignature = "";
+
+  // Exercise 1 Data (Basic English)
+  const leftItems = [
+    { id: "L1", text: "1. Let's now move on to...", ans: "R3" },
+    { id: "L2", text: "2. That's all I have to say about...", ans: "R1" },
+    { id: "L3", text: "3. To sum up, I'd like to...", ans: "R5" },
+    { id: "L4", text: "4. First of all, I'd like to talk about...", ans: "R2" },
+    { id: "L5", text: "5. Are there any questions?", ans: "R4" }
   ];
 
-  let peer = null;
-  let hostConn = null;
-  let heartbeatTimer = null;
-  let isIntentionalExit = false;
-  let myName = "";
-  let mySessionId = "";
-  let stCurrentQ = 0;
-  let stLocked = false;
-  let stSubmittedChoice = null;
-  let audioCtx = null;
+  const rightItems = [
+    { id: "R1", text: "A. Finishing one point" },
+    { id: "R2", text: "B. Starting a new topic" },
+    { id: "R3", text: "C. Moving to the next topic" },
+    { id: "R4", text: "D. Inviting questions" },
+    { id: "R5", text: "E. Summarizing main points" }
+  ];
 
-  function playClickSound() {
-    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    if (audioCtx.state === 'suspended') audioCtx.resume();
-    const now = audioCtx.currentTime;
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(600, now);
-    osc.frequency.exponentialRampToValueAtTime(950, now + 0.08);
-    gain.gain.setValueAtTime(0.2, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
-    osc.connect(gain);
-    gain.connect(audioCtx.destination);
-    osc.start(now);
-    osc.stop(now + 0.11);
+  let selectedLeft = null;
+  let connections = {}; // { L1: "R3", ... }
+
+  // Exercise 2 Data
+  const bankWords = [
+    "For example",
+    "In my opinion",
+    "Thank you very much",
+    "Let's start with",
+    "this brings me to the end"
+  ];
+  const clozeAnswers = {
+    1: "Let's start with",
+    2: "For example",
+    3: "In my opinion",
+    4: "this brings me to the end",
+    5: "Thank you very much"
+  };
+  let slotValues = { 1: "", 2: "", 3: "", 4: "", 5: "" };
+
+  // Mystery Cards Data
+  const topicCards = [
+    { code: "Card A (Work)", title: "My Favorite App for Work", desc: "An app that helps you do your daily job better." },
+    { code: "Card B (Lifestyle)", title: "How I Spend My Weekend", desc: "How you relax or stay productive on weekends." },
+    { code: "Card C (Local Tip)", title: "A Good Place to Visit in Our City", desc: "A great local restaurant or place to visit." }
+  ];
+
+  function showLoader(msg) {
+    document.getElementById("loaderText").innerText = msg;
+    document.getElementById("loaderOverlay").classList.remove("hidden");
+  }
+  function hideLoader() {
+    document.getElementById("loaderOverlay").classList.add("hidden");
   }
 
-  function getSessionId() {
-    let sid = sessionStorage.getItem('ecp_session_id');
-    if (!sid) {
-      sid = 'SID-' + Math.random().toString(36).substring(2, 10);
-      sessionStorage.setItem('ecp_session_id', sid);
-    }
-    return sid;
+  // Pleasant notification chime using Web Audio API
+  function playPartnerChime() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const notes = [523.25, 659.25, 783.99]; // C5, E5, G5
+      notes.forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, ctx.currentTime + i * 0.12);
+        gain.gain.setValueAtTime(0.15, ctx.currentTime + i * 0.12);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.12 + 0.5);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(ctx.currentTime + i * 0.12);
+        osc.stop(ctx.currentTime + i * 0.12 + 0.5);
+      });
+    } catch (e) {}
   }
 
-  window.addEventListener('DOMContentLoaded', () => {
-    const savedName = sessionStorage.getItem('ecp_student_name');
-    if (savedName) {
-      document.getElementById('studentNameInput').value = savedName;
-      joinClass(true);
+  function initUI() {
+    // Render Matching Columns
+    const leftCol = document.getElementById("leftCol");
+    const rightCol = document.getElementById("rightCol");
+
+    leftItems.forEach(item => {
+      leftCol.innerHTML += `
+        <div class="match-node" id="node-${item.id}" onclick="selectLeft('${item.id}')">
+          <span>${item.text}</span>
+          <span class="dot"></span>
+        </div>`;
+    });
+
+    rightItems.forEach(item => {
+      rightCol.innerHTML += `
+        <div class="match-node" id="node-${item.id}" onclick="selectRight('${item.id}')">
+          <span class="dot"></span>
+          <span style="text-align:right; width:100%; padding-left:8px;">${item.text}</span>
+        </div>`;
+    });
+
+    // Render Word Bank
+    renderWordBank();
+
+    // Render Shuffled Mystery Cards
+    const shuffledCards = [...topicCards].sort(() => Math.random() - 0.5);
+    const grid = document.getElementById("cardsGrid");
+    shuffledCards.forEach((card, index) => {
+      grid.innerHTML += `
+        <div class="mystery-card" id="mcard-${index}" onclick="flipCard(${index}, '${card.code}: ${card.title}')">
+          <div class="card-inner">
+            <div class="card-front">
+              <span style="font-size:2rem;">?</span>
+              <small style="font-weight:500; margin-top:6px;">Tap Card #${index + 1}</small>
+            </div>
+            <div class="card-back">
+              <h4>${card.code}</h4>
+              <strong>${card.title}</strong>
+              <p>${card.desc}</p>
+            </div>
+          </div>
+        </div>`;
+    });
+
+    window.addEventListener("resize", drawLines);
+  }
+
+  /* Line Matching Logic */
+  function selectLeft(leftId) {
+    if (worksheetLocked) return;
+    document.querySelectorAll("#leftCol .match-node").forEach(el => el.classList.remove("selected"));
+    selectedLeft = leftId;
+    document.getElementById("node-" + leftId).classList.add("selected");
+  }
+
+  function selectRight(rightId) {
+    if (worksheetLocked || !selectedLeft) return;
+    // Remove previous connection if this rightId was already used
+    for (const [k, v] of Object.entries(connections)) {
+      if (v === rightId) delete connections[k];
     }
-  });
+    connections[selectedLeft] = rightId;
+    selectedLeft = null;
+    updateMatchUI();
+  }
 
-  function joinClass(isAutoRejoin = false) {
-    myName = document.getElementById('studentNameInput').value.trim();
-    const statusMsg = document.getElementById('statusMsg');
-    if (!myName) {
-      statusMsg.textContent = "Please enter your name first!";
-      return;
+  function resetLines() {
+    if (worksheetLocked) return;
+    connections = {};
+    selectedLeft = null;
+    updateMatchUI();
+  }
+
+  function updateMatchUI() {
+    document.querySelectorAll(".match-node").forEach(el => el.classList.remove("selected", "connected"));
+    const usedRights = Object.values(connections);
+    for (const leftId of Object.keys(connections)) {
+      document.getElementById("node-" + leftId).classList.add("connected");
+    }
+    for (const rightId of usedRights) {
+      document.getElementById("node-" + rightId).classList.add("connected");
+    }
+    drawLines();
+  }
+
+  function drawLines() {
+    const svg = document.getElementById("matchSvg");
+    const wrapper = document.getElementById("matchWrapper");
+    if (!svg || !wrapper) return;
+    const wrapRect = wrapper.getBoundingClientRect();
+    svg.innerHTML = "";
+
+    for (const [leftId, rightId] of Object.entries(connections)) {
+      const lEl = document.getElementById("node-" + leftId);
+      const rEl = document.getElementById("node-" + rightId);
+      if (!lEl || !rEl) continue;
+
+      const lRect = lEl.getBoundingClientRect();
+      const rRect = rEl.getBoundingClientRect();
+
+      const x1 = lRect.right - wrapRect.left;
+      const y1 = lRect.top + lRect.height / 2 - wrapRect.top;
+      const x2 = rRect.left - wrapRect.left;
+      const y2 = rRect.top + rRect.height / 2 - wrapRect.top;
+
+      const line = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      const midX = (x1 + x2) / 2;
+      line.setAttribute("d", `M ${x1} ${y1} C ${midX} ${y1}, ${midX} ${y2}, ${x2} ${y2}`);
+      line.setAttribute("stroke", "#2563eb");
+      line.setAttribute("stroke-width", "3");
+      line.setAttribute("fill", "none");
+      svg.appendChild(line);
+    }
+  }
+
+  /* Word Bank Logic */
+  function renderWordBank() {
+    const wb = document.getElementById("wordBank");
+    const usedWords = Object.values(slotValues);
+    wb.innerHTML = bankWords.map(word => {
+      const isUsed = usedWords.includes(word);
+      return `<span class="word-chip ${isUsed ? 'used' : ''}" onclick="pickWord('${word.replace(/'/g, "\\'")}')">${word}</span>`;
+    }).join("");
+  }
+
+  function pickWord(word) {
+    if (worksheetLocked) return;
+    if (Object.values(slotValues).includes(word)) return;
+    for (let i = 1; i <= 5; i++) {
+      if (!slotValues[i]) {
+        slotValues[i] = word;
+        const slotEl = document.getElementById("slot-" + i);
+        slotEl.innerText = word;
+        slotEl.classList.remove("empty");
+        break;
+      }
+    }
+    renderWordBank();
+  }
+
+  function clearSlot(num) {
+    if (worksheetLocked) return;
+    if (!slotValues[num]) return;
+    slotValues[num] = "";
+    const slotEl = document.getElementById("slot-" + num);
+    slotEl.innerText = `(${num}) ______`;
+    slotEl.classList.add("empty");
+    renderWordBank();
+  }
+
+  /* Registration */
+  async function registerStudent() {
+    const name = document.getElementById("studentNameInput").value.trim();
+    if (!name) return alert("Please enter your name first.");
+
+    showLoader("Setting up your workspace...");
+    try {
+      const res = await fetch(SCRIPT_URL, {
+        method: "POST",
+        body: JSON.stringify({ action: "register", name: name })
+      });
+      const data = await res.json();
+
+      currentStudent.name = name;
+      currentStudent.id = data.studentId;
+
+      document.getElementById("p1Name").innerText = name;
+      document.getElementById("p1Id").innerText = data.studentId;
+      document.getElementById("p2Name").innerText = name;
+      document.getElementById("p2Id").innerText = data.studentId;
+
+      document.getElementById("loginSection").classList.add("hidden");
+      document.getElementById("page1").classList.remove("hidden");
+      setTimeout(drawLines, 100);
+
+      // Start background sync for partner shuffle
+      fetchPairs();
+      setInterval(fetchPairs, 4000);
+    } catch (err) {
+      alert("Connection error. Please try again.");
+    } finally {
+      hideLoader();
+    }
+  }
+
+  /* Submit Page 1 Worksheet */
+  async function submitWorksheet() {
+    if (worksheetLocked) return;
+
+    let score1 = 0;
+    leftItems.forEach(item => {
+      if (connections[item.id] === item.ans) score1 += 10;
+    });
+
+    let score2 = 0;
+    for (let i = 1; i <= 5; i++) {
+      if (slotValues[i] === clozeAnswers[i]) score2 += 10;
     }
 
-    isIntentionalExit = false;
-    mySessionId = getSessionId();
-    sessionStorage.setItem('ecp_student_name', myName);
+    const totalScore = score1 + score2;
+    worksheetLocked = true;
 
-    if (!isAutoRejoin) playClickSound();
-    statusMsg.style.color = "#4f46e5";
-    statusMsg.textContent = isAutoRejoin ? "Reconnecting to classroom..." : "Connecting to classroom...";
-    document.getElementById('joinBtn').disabled = true;
+    const btn = document.getElementById("btnSubmitWorksheet");
+    btn.disabled = true;
+    document.getElementById("btnResetLines").disabled = true;
 
-    peer = new Peer();
-    peer.on('open', () => {
-      hostConn = peer.connect(FIXED_ROOM_ID);
+    showLoader("Submitting your answers...");
+    try {
+      await fetch(SCRIPT_URL, {
+        method: "POST",
+        body: JSON.stringify({
+          action: "submitWorksheet",
+          studentId: currentStudent.id,
+          score1: score1,
+          score2: score2,
+          totalScore: totalScore
+        })
+      });
 
-      hostConn.on('open', () => {
-        hostConn.send({
-          type: 'JOIN',
-          name: myName,
-          sessionId: mySessionId,
-          isRejoin: isAutoRejoin
+      const resBanner = document.getElementById("worksheetResult");
+      resBanner.innerHTML = `
+        <div style="font-size:1.15rem; margin-bottom:4px;">Exercise 1 Score: <strong>${score1} / 50</strong></div>
+        <div>Thank you for submitting your answers!</div>
+      `;
+      resBanner.classList.remove("hidden");
+      document.getElementById("btnGoPage2").classList.remove("hidden");
+    } catch (e) {
+      alert("Could not submit. Please check your connection.");
+      worksheetLocked = false;
+      btn.disabled = false;
+    } finally {
+      hideLoader();
+    }
+  }
+
+  function goToPage2() {
+    document.getElementById("page1").classList.add("hidden");
+    document.getElementById("page2").classList.remove("hidden");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  /* Page 2: Flip Mystery Card */
+  function flipCard(index, topicFull) {
+    if (cardChosen) return;
+    cardChosen = true;
+    currentStudent.selectedTopic = topicFull;
+
+    document.getElementById("mcard-" + index).classList.add("flipped");
+    document.getElementById("chosenTopicTitle").innerText = topicFull;
+    document.getElementById("speakingFrameSection").classList.remove("hidden");
+
+    fetch(SCRIPT_URL, {
+      method: "POST",
+      body: JSON.stringify({
+        action: "submitRoleplay",
+        studentId: currentStudent.id,
+        topic: topicFull,
+        speakingText: "(In progress)"
+      })
+    });
+  }
+
+  /* Submit Page 2 Speaking Notes */
+  async function submitRoleplay() {
+    if (roleplayLocked) return;
+    const f1 = document.getElementById("frame1").value.trim();
+    const f2 = document.getElementById("frame2").value.trim();
+    const f3 = document.getElementById("frame3").value.trim();
+    const combined = `1) ${f1} | 2) ${f2} | 3) ${f3}`;
+
+    roleplayLocked = true;
+    const btn = document.getElementById("btnSubmitRoleplay");
+    btn.disabled = true;
+    document.getElementById("frame1").disabled = true;
+    document.getElementById("frame2").disabled = true;
+    document.getElementById("frame3").disabled = true;
+
+    showLoader("Saving your speaking notes...");
+    try {
+      await fetch(SCRIPT_URL, {
+        method: "POST",
+        body: JSON.stringify({
+          action: "submitRoleplay",
+          studentId: currentStudent.id,
+          topic: currentStudent.selectedTopic,
+          speakingText: combined
+        })
+      });
+
+      const banner = document.getElementById("roleplayResult");
+      banner.innerText = "Thank you! Your speaking notes are saved. Please practice with your partner.";
+      banner.classList.remove("hidden");
+    } catch (e) {
+      alert("Error saving notes. Please try again.");
+      roleplayLocked = false;
+      btn.disabled = false;
+    } finally {
+      hideLoader();
+    }
+  }
+
+  /* Live Partner Sync with Sound Alert */
+  async function fetchPairs() {
+    try {
+      const res = await fetch(`${SCRIPT_URL}?action=getPairs`);
+      const data = await res.json();
+      if (data.pairs && data.pairs.length > 0) {
+        const signature = JSON.stringify(data.pairs);
+        const listDiv = document.getElementById("allPairsList");
+        const myBanner = document.getElementById("myPartnerBanner");
+        listDiv.innerHTML = "";
+        let foundMyPair = false;
+
+        data.pairs.forEach(p => {
+          const isMine = p.members.toLowerCase().includes(currentStudent.name.toLowerCase());
+          if (isMine) {
+            foundMyPair = true;
+            myBanner.innerHTML = `🤝 Your Partner: <span style="background:var(--primary); color:white; padding:3px 10px; border-radius:8px;">${p.members}</span>`;
+          }
+          listDiv.innerHTML += `<div class="pair-pill ${isMine ? 'my-pair' : ''}">${p.group}: ${p.members}</div>`;
         });
 
-        document.getElementById('joinCard').classList.add('hidden');
-        document.getElementById('gameArea').classList.remove('hidden');
-        document.getElementById('stNameDisplay').textContent = myName;
-
-        clearInterval(heartbeatTimer);
-        heartbeatTimer = setInterval(() => {
-          if (hostConn && hostConn.open) {
-            hostConn.send({ type: 'PING' });
-          }
-        }, 2500);
-      });
-
-      hostConn.on('data', (data) => {
-        if (data.type === 'SYNC_STATE') {
-          handleStudentSync(data);
+        if (!foundMyPair) {
+          myBanner.innerText = "Class Partner List:";
         }
-      });
 
-      hostConn.on('close', () => {
-        clearInterval(heartbeatTimer);
-        if (!isIntentionalExit) {
-          document.getElementById('disconnectModal').classList.remove('hidden');
+        // Play notification sound when new pairs arrive
+        if (signature !== lastPairsSignature) {
+          lastPairsSignature = signature;
+          playPartnerChime();
         }
-      });
-    });
-
-    peer.on('error', () => {
-      statusMsg.style.color = "#e11d48";
-      statusMsg.textContent = "Game Master hasn't opened gm.html yet. Ask your teacher & try again!";
-      document.getElementById('joinBtn').disabled = false;
-    });
-  }
-
-  /* Custom Exit Modal Controls */
-  function openExitModal() {
-    playClickSound();
-    document.getElementById('exitConfirmModal').classList.remove('hidden');
-  }
-
-  function closeExitModal() {
-    playClickSound();
-    document.getElementById('exitConfirmModal').classList.add('hidden');
-  }
-
-  function confirmExitRoom() {
-    isIntentionalExit = true;
-    document.getElementById('exitConfirmModal').classList.add('hidden');
-    clearInterval(heartbeatTimer);
-    if (hostConn && hostConn.open) {
-      hostConn.send({ type: 'LEAVE' });
-      setTimeout(() => {
-        if (peer) peer.destroy();
-      }, 150);
-    }
-    resetToJoinScreen();
-  }
-
-  /* Custom Disconnect Modal Controls */
-  function handleDisconnectAcknowledge() {
-    document.getElementById('disconnectModal').classList.add('hidden');
-    if (peer) peer.destroy();
-    resetToJoinScreen();
-  }
-
-  function resetToJoinScreen() {
-    sessionStorage.removeItem('ecp_student_name');
-    sessionStorage.removeItem('ecp_session_id');
-    stSubmittedChoice = null;
-    document.getElementById('gameArea').classList.add('hidden');
-    document.getElementById('joinCard').classList.remove('hidden');
-    document.getElementById('joinBtn').disabled = false;
-    document.getElementById('statusMsg').textContent = "";
-  }
-
-  window.addEventListener('beforeunload', () => {
-    if (hostConn && hostConn.open) {
-      hostConn.send({ type: 'LEAVE' });
-    }
-  });
-
-  function handleStudentSync(state) {
-    if (!state.started) {
-      document.getElementById('stWaitingCard').classList.remove('hidden');
-      [1, 2, 3].forEach(n => document.getElementById(`stStage${n}`).classList.add('hidden'));
-      return;
-    }
-
-    document.getElementById('stWaitingCard').classList.add('hidden');
-    [1, 2, 3].forEach(n => {
-      document.getElementById(`stStage${n}`).classList.toggle('hidden', n !== state.stage);
-    });
-
-    if (state.stage === 1) {
-      if (state.qIndex !== stCurrentQ) {
-        stCurrentQ = state.qIndex;
-        stSubmittedChoice = null;
       }
-      if (state.savedChoice !== undefined && state.savedChoice !== null) {
-        stSubmittedChoice = state.savedChoice;
-      }
-      stLocked = state.locked;
-      renderStudentStage1();
-    }
+    } catch (e) {}
   }
 
-  function renderStudentStage1() {
-    const words = questions[stCurrentQ];
-    document.getElementById('stQLabel').textContent = `Question ${stCurrentQ + 1} / ${questions.length}`;
-    const cloud = document.getElementById('stWordCloud');
-    cloud.innerHTML = '';
-
-    const disabled = (stSubmittedChoice !== null) || stLocked;
-
-    words.forEach((word, idx) => {
-      const btn = document.createElement('button');
-      btn.className = 'st-word-btn';
-      if (stSubmittedChoice === idx) btn.classList.add('selected');
-      btn.textContent = word;
-      btn.disabled = disabled;
-      btn.onclick = () => studentSelectAnswer(idx);
-      cloud.appendChild(btn);
-    });
-
-    const noErrBtn = document.getElementById('stNoErrBtn');
-    noErrBtn.disabled = disabled;
-    noErrBtn.classList.toggle('selected', stSubmittedChoice === 'NO_ERROR');
-
-    const statusDiv = document.getElementById('stS1Status');
-    if (stSubmittedChoice !== null) {
-      statusDiv.innerHTML = `<div class="status-banner">✅ Anonymous Answer Locked! Look at the projector.</div>`;
-    } else if (stLocked) {
-      statusDiv.innerHTML = `<div class="locked-banner">🔒 Time's up! Question locked by Game Master.</div>`;
-    } else {
-      statusDiv.innerHTML = '';
-    }
-  }
-
-  function studentSelectAnswer(choice) {
-    if (stSubmittedChoice !== null || stLocked) return;
-    playClickSound();
-    stSubmittedChoice = choice;
-    hostConn.send({
-      type: 'S1_ANSWER',
-      qIndex: stCurrentQ,
-      choice: choice
-    });
-    renderStudentStage1();
-  }
-
-  function studentSubmitBio() {
-    const text = document.getElementById('stBioTextarea').value.trim();
-    if (!text) return;
-    playClickSound();
-    hostConn.send({ type: 'S2_BIO', text });
-    document.getElementById('stS2Status').innerHTML = `<div class="status-banner">✅ Anonymous Revision Sent!</div>`;
-  }
-
-  function addEmoji(em) {
-    const inp = document.getElementById('stEmojiInput');
-    inp.value = (inp.value + " " + em).trim();
-    playClickSound();
-  }
-
-  function clearEmoji() {
-    const inp = document.getElementById('stEmojiInput');
-    const chars = Array.from(inp.value.trim());
-    chars.pop();
-    inp.value = chars.join("").trim();
-    playClickSound();
-  }
-
-  function studentSubmitEmoji() {
-    const emoji = document.getElementById('stEmojiInput').value.trim();
-    if (!emoji) return;
-    playClickSound();
-    hostConn.send({ type: 'S3_EMOJI', emoji });
-    document.getElementById('stS3Status').innerHTML = `<div class="status-banner">🎭 Mystery Emojis Sent! Get ready when your card appears!</div>`;
-  }
+  initUI();
 </script>
 </body>
 </html>
