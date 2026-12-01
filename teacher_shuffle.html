@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Instructor Console - Partner Shuffle</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --navy: #0f172a;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --accent: #059669;
+      --accent-hover: #047857;
+      --border: #e2e8f0;
+      --muted: #64748b;
+    }
+    * { box-sizing: border-box; font-family: 'Inter', 'Segoe UI', system-ui, sans-serif; }
+    body { background: var(--bg); color: var(--navy); margin: 0; padding: 0; }
+
+    /* Top Navigation Bar */
+    .topbar {
+      background: var(--navy); color: white; padding: 18px 32px;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12);
+    }
+    .brand h1 { margin: 0; font-size: 1.35rem; font-weight: 700; letter-spacing: -0.01em; }
+    .brand p { margin: 2px 0 0; font-size: 0.85rem; color: #94a3b8; }
+
+    .actions { display: flex; gap: 12px; }
+    button {
+      padding: 11px 20px; border-radius: 10px; border: none; font-size: 0.95rem;
+      font-weight: 600; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 8px;
+    }
+    .btn-refresh { background: #1e293b; color: #e2e8f0; border: 1px solid #334155; }
+    .btn-refresh:hover:not(:disabled) { background: #334155; }
+    .btn-shuffle { background: var(--accent); color: white; box-shadow: 0 4px 12px rgba(5, 150, 105, 0.3); }
+    .btn-shuffle:hover:not(:disabled) { background: var(--accent-hover); transform: translateY(-1px); }
+    button:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+
+    .main-container { max-width: 1040px; margin: 28px auto; padding: 0 24px; }
+
+    /* Stats & Roster Card */
+    .card {
+      background: var(--surface); border-radius: 16px; padding: 24px; margin-bottom: 24px;
+      border: 1px solid var(--border); box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+    }
+    .card-header {
+      display: flex; justify-content: space-between; align-items: center;
+      padding-bottom: 14px; margin-bottom: 16px; border-bottom: 1px solid var(--border);
+    }
+    .card-title { font-size: 1.05rem; font-weight: 700; color: var(--navy); }
+    .count-badge {
+      background: #eff6ff; color: var(--primary); font-weight: 700;
+      padding: 4px 12px; border-radius: 99px; font-size: 0.85rem;
+    }
+
+    .roster-grid { display: flex; flex-wrap: wrap; gap: 10px; }
+    .student-tag {
+      background: #f1f5f9; border: 1px solid #cbd5e1; color: var(--navy);
+      padding: 8px 16px; border-radius: 10px; font-weight: 600; font-size: 0.95rem;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .student-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+
+    /* 6-Second Shuffle Animation Stage */
+    .shuffle-stage {
+      background: linear-gradient(135deg, #eff6ff, #f0fdf4);
+      border: 2px dashed #93c5fd; border-radius: 16px; padding: 36px 20px;
+      text-align: center; margin-bottom: 24px;
+    }
+    .countdown-ring {
+      width: 64px; height: 64px; border-radius: 50%; background: var(--primary); color: white;
+      font-size: 1.6rem; font-weight: 800; display: flex; align-items: center; justify-content: center;
+      margin: 0 auto 14px; box-shadow: 0 0 0 8px rgba(37, 99, 235, 0.15);
+      animation: pulseRing 1s infinite;
+    }
+    @keyframes pulseRing {
+      0% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.4); }
+      70% { box-shadow: 0 0 0 14px rgba(37, 99, 235, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0); }
+    }
+    .rolling-names {
+      font-size: 1.5rem; font-weight: 800; color: var(--primary); min-height: 40px;
+      letter-spacing: 0.02em;
+    }
+
+    /* Pairs Grid */
+    .pairs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+    .pair-card {
+      background: white; border: 1.5px solid #bfdbfe; border-top: 5px solid var(--primary);
+      border-radius: 14px; padding: 20px; text-align: center;
+      box-shadow: 0 6px 16px rgba(37, 99, 235, 0.08);
+      animation: cardReveal 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .pair-label { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 1.2px; color: var(--muted); font-weight: 700; margin-bottom: 8px; }
+    .pair-names { font-size: 1.25rem; font-weight: 700; color: var(--navy); }
+    @keyframes cardReveal {
+      from { opacity: 0; transform: translateY(12px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">
+    <h1>Mini Presentation & Signposting — Instructor Console</h1>
+    <p>Live Role-Play Partner Generator</p>
+  </div>
+  <div class="actions">
+    <button class="btn-refresh" id="btnRefresh" onclick="loadStudents()">↻ Refresh List</button>
+    <button class="btn-shuffle" id="btnShuffle" onclick="startShuffleSequence()">🎲 Shuffle Partners</button>
+  </div>
+</div>
+
+<div class="main-container">
+  <!-- Active Students Roster (Only Names Displayed) -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Joined Students</span>
+      <span class="count-badge"><span id="count">0</span> Students Ready</span>
+    </div>
+    <div class="roster-grid" id="studentList">
+      <span style="color:var(--muted);">Loading student list...</span>
+    </div>
+  </div>
+
+  <!-- 6-Second Shuffle Animation Stage -->
+  <div id="shuffleStage" class="shuffle-stage hidden">
+    <div class="countdown-ring" id="countdownNum">6</div>
+    <div style="font-size:0.9rem; font-weight:600; color:var(--muted); margin-bottom:6px;">SHUFFLING PARTNERS...</div>
+    <div class="rolling-names" id="rollingPreview">...</div>
+  </div>
+
+  <!-- Final Pairs Output -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Role-Play Partner Pairs</span>
+      <span id="broadcastStatus" style="font-size:0.88rem; font-weight:600; color:var(--accent);"></span>
+    </div>
+    <div class="pairs-grid" id="pairsGrid">
+      <p style="color:var(--muted); margin:0;">Click <strong>"Shuffle Partners"</strong> to match students automatically.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycby8mlxSK1dYsovyCJMewWnVkHs5qKIcHyWK0s6pVHxpXrADZogaXT6pSp2WUne3eY93/exec";
+
+  let activeStudents = []; // Holds { id, name } internally; only name is shown
+  let isShuffling = false;
+
+  async function loadStudents() {
+    if (isShuffling) return;
+    const listEl = document.getElementById("studentList");
+
+    try {
+      const res = await fetch(`${SCRIPT_URL}?action=getStudents`);
+      const data = await res.json();
+
+      // Deduplicate by hidden unique Student_ID
+      const uniqueMap = new Map();
+      data.students.forEach(s => uniqueMap.set(s.id, s));
+      activeStudents = Array.from(uniqueMap.values());
+
+      document.getElementById("count").innerText = activeStudents.length;
+
+      if (activeStudents.length === 0) {
+        listEl.innerHTML = "<span style='color:var(--muted);'>No students have joined yet.</span>";
+        return;
+      }
+
+      // Render ONLY student names
+      listEl.innerHTML = activeStudents.map(s => `
+        <div class="student-tag">
+          <span class="student-dot"></span>
+          <span>${s.name}</span>
+        </div>
+      `).join("");
+    } catch (err) {
+      listEl.innerHTML = "<span style='color:#dc2626;'>Unable to load student list.</span>";
+    }
+  }
+
+  function startShuffleSequence() {
+    if (isShuffling) return;
+    if (activeStudents.length < 2) {
+      return alert("At least 2 students are needed to shuffle partners.");
+    }
+
+    isShuffling = true;
+    document.getElementById("btnShuffle").disabled = true;
+    document.getElementById("btnRefresh").disabled = true;
+    document.getElementById("broadcastStatus").innerText = "";
+
+    const stage = document.getElementById("shuffleStage");
+    const countdownEl = document.getElementById("countdownNum");
+    const rollingEl = document.getElementById("rollingPreview");
+
+    stage.classList.remove("hidden");
+    let secondsLeft = 6;
+    countdownEl.innerText = secondsLeft;
+
+    // Fast visual name roulette every 120ms
+    const rouletteInterval = setInterval(() => {
+      const s1 = activeStudents[Math.floor(Math.random() * activeStudents.length)].name;
+      const s2 = activeStudents[Math.floor(Math.random() * activeStudents.length)].name;
+      rollingEl.innerText = `${s1}  ⇄  ${s2}`;
+    }, 120);
+
+    // 1-second countdown for 6 seconds total
+    const timerInterval = setInterval(async () => {
+      secondsLeft--;
+      if (secondsLeft > 0) {
+        countdownEl.innerText = secondsLeft;
+      } else {
+        clearInterval(rouletteInterval);
+        clearInterval(timerInterval);
+        stage.classList.add("hidden");
+        await finalizeAndBroadcastPairs();
+        isShuffling = false;
+        document.getElementById("btnShuffle").disabled = false;
+        document.getElementById("btnRefresh").disabled = false;
+      }
+    }, 1000);
+  }
+
+  async function finalizeAndBroadcastPairs() {
+    // Shuffle using unique ID objects behind the scenes
+    const shuffled = [...activeStudents].sort(() => Math.random() - 0.5);
+    const pairs = [];
+
+    for (let i = 0; i < shuffled.length; i += 2) {
+      if (i + 3 === shuffled.length) {
+        // Group of 3 if odd total
+        pairs.push([shuffled[i].name, shuffled[i + 1].name, shuffled[i + 2].name]);
+        break;
+      } else if (i + 1 < shuffled.length) {
+        pairs.push([shuffled[i].name, shuffled[i + 1].name]);
+      }
+    }
+
+    const grid = document.getElementById("pairsGrid");
+    grid.innerHTML = pairs.map((group, idx) => `
+      <div class="pair-card">
+        <div class="pair-label">Pair ${idx + 1}</div>
+        <div class="pair-names">${group.join(" & ")}</div>
+      </div>
+    `).join("");
+
+    const statusEl = document.getElementById("broadcastStatus");
+    statusEl.innerText = "Sending to student devices...";
+
+    await fetch(SCRIPT_URL, {
+      method: "POST",
+      body: JSON.stringify({ action: "savePairs", pairs: pairs })
+    });
+
+    statusEl.innerText = "✔ Live on all student screens";
+  }
+
+  loadStudents();
+  setInterval(loadStudents, 6000);
+</script>
+</body>
+</html>
