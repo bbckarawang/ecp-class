@@ -254,15 +254,6 @@
       </div>
     </div>
 
-    <div class="mt-5 text-center">
-      <a href="https://drive.google.com/drive/folders/1I4J7o8r1DqcLKS7xttTbyhlpL4jCY3wK" target="_blank" rel="noopener noreferrer"
-        class="inline-flex items-center gap-2 text-xs font-semibold text-slate-500 hover:text-sky-700 transition">
-        <i class="fa-brands fa-google-drive text-emerald-600"></i>
-        <span>Connected Folder ID: 1I4J7o8r1DqcLKS7xttTbyhlpL4jCY3wK</span>
-        <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
-      </a>
-    </div>
-
   </main>
 
   <script>
@@ -442,10 +433,9 @@
           base64: base64Content
         };
 
-        // mode: "no-cors" bypasses Google Apps Script 302 redirect CORS blocks
-        await fetch(APPS_SCRIPT_URL, {
+        const response = await fetch(APPS_SCRIPT_URL, {
           method: "POST",
-          mode: "no-cors",
+          redirect: "follow",
           headers: {
             "Content-Type": "text/plain;charset=utf-8"
           },
@@ -453,6 +443,19 @@
         });
 
         clearInterval(progressTimer);
+
+        const resultText = await response.text();
+        let resultJson = {};
+        try {
+          resultJson = JSON.parse(resultText);
+        } catch (_) {
+          throw new Error("Server returned an unexpected response. Make sure Apps Script access is set to Anyone.");
+        }
+
+        if (resultJson.status !== "success") {
+          throw new Error(resultJson.message || "Google Drive upload failed.");
+        }
+
         setProgress(100, "Saved to Google Drive!");
 
         setTimeout(() => {
