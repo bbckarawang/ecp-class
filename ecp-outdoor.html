@@ -1188,6 +1188,12 @@
             </div>
             <button class="btn btn-primary btn-sm" onclick="gmStepPresentation(1)">Next ➡️</button>
           </div>
+          <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; margin-bottom:8px;">
+            <button class="btn btn-soft btn-sm" onclick="gmScrollPresentation(-1)" title="Scroll Atas">⬆️ Atas</button>
+            <button class="btn btn-soft btn-sm" onclick="gmScrollPresentation(1)" title="Scroll Bawah">⬇️ Bawah</button>
+            <button class="btn btn-accent btn-sm" onclick="gmSendKeyCommand('Enter', 'Enter')">↵ Enter</button>
+            <button class="btn btn-soft btn-sm" onclick="gmSendKeyCommand(' ', 'Space')">␣ Space</button>
+          </div>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
             <button class="btn btn-indigo btn-sm" style="flex:1;" onclick="gmForceResyncHtml()">🔄 Force Sync Student View</button>
             <button class="btn btn-soft btn-sm" onclick="gmTriggerHtmlAction('reset')">⏮️ Reset Quiz</button>
@@ -1773,6 +1779,90 @@
               } else if (d.eventType === 'scroll') {
                 const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
                 window.scrollTo({ top: d.ratio * maxScroll, behavior: 'smooth' });
+              } else if (d.eventType === 'scroll_step') {
+                const dir = d.delta >= 0 ? 1 : -1;
+                const stepPx = Math.max(180, Math.round(window.innerHeight * 0.65)) * dir;
+
+                // Scroll window smoothly
+                window.scrollBy({ top: stepPx, left: 0, behavior: 'smooth' });
+
+                // Also scroll any inner scrollable container (e.g., overflow-y: auto/scroll wrapper)
+                document.querySelectorAll('*').forEach(el => {
+                  if (el === document.body || el === document.documentElement) return;
+                  if (el.scrollHeight > el.clientHeight + 20) {
+                    const style = window.getComputedStyle(el);
+                    if (style.overflowY === 'auto' || style.overflowY === 'scroll') {
+                      el.scrollBy({ top: stepPx, left: 0, behavior: 'smooth' });
+                    }
+                  }
+                });
+
+                // Also dispatch ArrowDown/ArrowUp in case the quiz listens to arrow keys
+                const keyVal = dir >= 0 ? 'ArrowDown' : 'ArrowUp';
+                const numCode = dir >= 0 ? 40 : 38;
+                const ev = new KeyboardEvent('keydown', {
+                  key: keyVal,
+                  code: keyVal,
+                  keyCode: numCode,
+                  which: numCode,
+                  bubbles: true,
+                  cancelable: true
+                });
+                document.dispatchEvent(ev);
+                window.dispatchEvent(ev);
+
+                if (isGM) {
+                  setTimeout(() => {
+                    const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+                    window.parent.postMessage({
+                      source: 'OSC_HTML_GM_EVENT',
+                      eventType: 'scroll',
+                      ratio: window.scrollY / maxScroll
+                    }, '*');
+                    scheduleSnapshot(120);
+                  }, 260);
+                }
+              } else if (d.eventType === 'key') {
+                const keyVal = d.key || 'Enter';
+                const codeMap = {
+                  'ArrowDown': 'ArrowDown',
+                  'ArrowUp': 'ArrowUp',
+                  'ArrowLeft': 'ArrowLeft',
+                  'ArrowRight': 'ArrowRight',
+                  'Enter': 'Enter',
+                  ' ': 'Space'
+                };
+                const keyCodeMap = {
+                  'ArrowDown': 40,
+                  'ArrowUp': 38,
+                  'ArrowLeft': 37,
+                  'ArrowRight': 39,
+                  'Enter': 13,
+                  ' ': 32
+                };
+                const codeVal = codeMap[keyVal] || keyVal;
+                const numCode = keyCodeMap[keyVal] || 0;
+                const targetEl = document.activeElement && document.activeElement !== document.body
+                  ? document.activeElement
+                  : document;
+
+                ['keydown', 'keypress', 'keyup'].forEach(evName => {
+                  const ev = new KeyboardEvent(evName, {
+                    key: keyVal,
+                    code: codeVal,
+                    keyCode: numCode,
+                    which: numCode,
+                    bubbles: true,
+                    cancelable: true
+                  });
+                  targetEl.dispatchEvent(ev);
+                  if (targetEl !== document) {
+                    document.dispatchEvent(ev);
+                  }
+                  window.dispatchEvent(ev);
+                });
+
+                if (isGM) scheduleSnapshot(75);
               } else if (d.eventType === 'step') {
                 if (typeof window.goToSlide === 'function') window.goToSlide(d.page - 1);
                 else if (typeof window.showSlide === 'function') window.showSlide(d.page - 1);
@@ -1780,7 +1870,17 @@
                 else if (typeof window.prevSlide === 'function' && d.delta < 0) window.prevSlide();
                 else {
                   const key = d.delta >= 0 ? 'ArrowRight' : 'ArrowLeft';
-                  document.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+                  const numCode = d.delta >= 0 ? 39 : 37;
+                  const ev = new KeyboardEvent('keydown', {
+                    key,
+                    code: key,
+                    keyCode: numCode,
+                    which: numCode,
+                    bubbles: true,
+                    cancelable: true
+                  });
+                  document.dispatchEvent(ev);
+                  window.dispatchEvent(ev);
                 }
                 if (isGM) scheduleSnapshot(80);
               } else if (d.eventType === 'reset') {
@@ -2469,6 +2569,46 @@
       broadcastToAll({
         type: 'PRESENTATION_SYNC_PAGE',
         presentation: activePresentation
+      });
+    }
+
+    function gmScrollPresentation(delta) {
+      if (!activePresentation) {
+        showToast('Share HTML quiz terlebih dahulu.', 'warn');
+        return;
+      }
+      const cmd = {
+        source: 'OSC_HTML_SYNC_CMD',
+        eventType: 'scroll_step',
+        delta: delta
+      };
+      const gmFrame = document.getElementById('coach-pres-iframe');
+      if (gmFrame && gmFrame.contentWindow) {
+        gmFrame.contentWindow.postMessage(cmd, '*');
+      }
+      broadcastToAll({
+        type: 'PRESENTATION_HTML_ACTION',
+        action: cmd
+      });
+    }
+
+    function gmSendKeyCommand(keyVal, label) {
+      if (!activePresentation) {
+        showToast('Share HTML quiz terlebih dahulu.', 'warn');
+        return;
+      }
+      const cmd = {
+        source: 'OSC_HTML_SYNC_CMD',
+        eventType: 'key',
+        key: keyVal
+      };
+      const gmFrame = document.getElementById('coach-pres-iframe');
+      if (gmFrame && gmFrame.contentWindow) {
+        gmFrame.contentWindow.postMessage(cmd, '*');
+      }
+      broadcastToAll({
+        type: 'PRESENTATION_HTML_ACTION',
+        action: cmd
       });
     }
 
