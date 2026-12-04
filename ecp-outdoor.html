@@ -1011,27 +1011,55 @@
         </div>
       </div>
 
-      <!-- TAB B: PRESENTATION (GOOGLE SLIDES / PDF SHARE SCREEN) -->
+      <!-- TAB B: PRESENTATION (GOOGLE SLIDES / PDF / INTERACTIVE HTML SHARE SCREEN) -->
       <div id="ctab-slides" class="hidden">
         <div class="card">
-          <h3 style="font-size:1.05rem; margin-bottom:4px;">📽️ Share Google Slides or PDF</h3>
+          <h3 style="font-size:1.05rem; margin-bottom:4px;">📽️ Share Slides, PDF, or Interactive HTML</h3>
           <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:14px;">
-            Paste a public <b>Google Slides</b> link, <b>Google Drive PDF</b> link, or direct <b>.pdf</b> URL. It will appear live on all students' phones.
+            Paste a <b>Google Slides</b>, <b>PDF</b>, or <b>Interactive HTML</b> link — or choose a local <b>.html</b> file so every click, animation, slide, and page syncs live to all student screens!
           </p>
 
           <div class="form-group">
-            <label>Slide Title / Topic (Optional)</label>
+            <label>Topic Title (Optional)</label>
             <input type="text" id="slide-title-input" placeholder="e.g., Lesson 4: Ordering Food" maxlength="40" />
           </div>
 
           <div class="form-group">
-            <label>Google Slides or PDF URL</label>
-            <input type="url" id="slide-url-input" placeholder="https://docs.google.com/presentation/d/..." />
+            <label>Link URL (Google Slides / PDF / Interactive HTML)</label>
+            <input type="url" id="slide-url-input" placeholder="https://docs.google.com/presentation/d/... or .html / .pdf" />
+          </div>
+
+          <div class="form-group">
+            <label>Or Load Local Interactive HTML File (.html)</label>
+            <input type="file" id="slide-html-file" accept=".html,.htm" onchange="loadLocalHtmlPresentation(this)" style="font-size:0.85rem; padding:9px; border:2px dashed var(--border); border-radius:12px; width:100%; background:var(--surface-soft);" />
           </div>
 
           <div style="display:flex; gap:8px;">
             <button class="btn btn-primary" style="flex:1;" onclick="sharePresentation()">📡 Share to All Screens</button>
             <button class="btn btn-danger hidden" id="btn-stop-slide" onclick="stopPresentation()">🛑 Stop Sharing</button>
+          </div>
+        </div>
+
+        <!-- GM Remote Control Bar for Slide / PDF Page / HTML Animation Step -->
+        <div class="card hidden" id="gm-remote-control-card" style="border:2px solid var(--primary); background:#f0fdfa;">
+          <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
+            <span style="font-size:0.82rem; font-weight:800; color:var(--primary-dark);">🎮 GM LIVE SYNC CONTROLLER</span>
+            <span id="gm-sync-badge" style="font-size:0.78rem; font-weight:800; background:var(--primary); color:#fff; padding:3px 9px; border-radius:99px;">Slide / Page 1</span>
+          </div>
+          <p style="font-size:0.78rem; color:var(--text-muted); margin-bottom:10px;">
+            Use these controls to move Google Slides, PDF pages, or HTML animations simultaneously on every student's phone (for local .html files, clicking directly inside your preview also syncs automatically!).
+          </p>
+          <div style="display:grid; grid-template-columns:1fr auto 1fr; gap:8px; align-items:center; margin-bottom:8px;">
+            <button class="btn btn-soft btn-sm" onclick="gmStepPresentation(-1)">⬅️ Prev</button>
+            <div style="display:flex; align-items:center; gap:4px;">
+              <input type="number" id="gm-page-jump" value="1" min="1" max="500" style="width:68px; padding:7px; text-align:center; font-weight:800;" onchange="gmJumpPresentation(this.value)" />
+              <button class="btn btn-primary btn-sm" onclick="gmJumpPresentation(document.getElementById('gm-page-jump').value)">Go</button>
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="gmStepPresentation(1)">Next ➡️</button>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="btn btn-indigo btn-sm" style="flex:1;" onclick="gmTriggerHtmlAction('next')">🎬 Trigger HTML Next / Anim</button>
+            <button class="btn btn-soft btn-sm" onclick="gmTriggerHtmlAction('reset')">🔄 Reset Start</button>
           </div>
         </div>
 
@@ -1450,37 +1478,192 @@
       return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     }
 
-    function convertToEmbedUrl(rawUrl) {
+    let uploadedHtmlContent = null;
+    let uploadedHtmlName = '';
+
+    function loadLocalHtmlPresentation(input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        uploadedHtmlContent = e.target.result;
+        uploadedHtmlName = file.name.replace(/\.html?$/i, '');
+        if (!document.getElementById('slide-title-input').value.trim()) {
+          document.getElementById('slide-title-input').value = uploadedHtmlName;
+        }
+        document.getElementById('slide-url-input').value = `[Local File] ${file.name}`;
+        showToast(`Loaded "${file.name}". Tap Share to All Screens!`, 'success');
+      };
+      reader.readAsText(file);
+    }
+
+    function injectHtmlSyncBridge(rawHtml) {
+      const bridgeScript = `
+        <script>
+          (function() {
+            const isGM = window.name === 'gm-pres-frame';
+            function getSelector(el) {
+              if (!el || el === document.body) return 'body';
+              if (el.id) return '#' + CSS.escape(el.id);
+              const path = [];
+              while (el && el.nodeType === 1 && el !== document.body) {
+                let idx = 1, sib = el.previousElementSibling;
+                while (sib) { if (sib.tagName === el.tagName) idx++; sib = sib.previousElementSibling; }
+                path.unshift(el.tagName.toLowerCase() + ':nth-of-type(' + idx + ')');
+                el = el.parentElement;
+              }
+              return path.join(' > ');
+            }
+            if (isGM) {
+              document.addEventListener('click', function(e) {
+                const target = e.target.closest('button, a, [onclick], [data-slide], [data-step], .btn, .next, .prev, input, select') || e.target;
+                window.parent.postMessage({
+                  source: 'OSC_HTML_GM_EVENT',
+                  eventType: 'click',
+                  selector: getSelector(target),
+                  hash: location.hash
+                }, '*');
+              }, true);
+              document.addEventListener('keydown', function(e) {
+                if (['ArrowRight','ArrowLeft','ArrowUp','ArrowDown','Space','Enter'].includes(e.key)) {
+                  window.parent.postMessage({
+                    source: 'OSC_HTML_GM_EVENT',
+                    eventType: 'keydown',
+                    key: e.key,
+                    code: e.code,
+                    keyCode: e.keyCode
+                  }, '*');
+                }
+              }, true);
+              let scrollTimeout;
+              window.addEventListener('scroll', function() {
+                clearTimeout(scrollTimeout);
+                scrollTimeout = setTimeout(() => {
+                  const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+                  window.parent.postMessage({
+                    source: 'OSC_HTML_GM_EVENT',
+                    eventType: 'scroll',
+                    ratio: window.scrollY / maxScroll
+                  }, '*');
+                }, 80);
+              }, { passive: true });
+            }
+            window.addEventListener('message', function(e) {
+              const d = e.data;
+              if (!d || d.source !== 'OSC_HTML_SYNC_CMD') return;
+              if (d.eventType === 'click' && d.selector) {
+                const el = document.querySelector(d.selector);
+                if (el) el.click();
+              } else if (d.eventType === 'keydown') {
+                document.dispatchEvent(new KeyboardEvent('keydown', { key: d.key, code: d.code, keyCode: d.keyCode, bubbles: true }));
+                window.dispatchEvent(new KeyboardEvent('keydown', { key: d.key, code: d.code, keyCode: d.keyCode, bubbles: true }));
+              } else if (d.eventType === 'scroll') {
+                const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+                window.scrollTo({ top: d.ratio * maxScroll, behavior: 'smooth' });
+              } else if (d.eventType === 'step') {
+                if (typeof window.goToSlide === 'function') window.goToSlide(d.page - 1);
+                else if (typeof window.showSlide === 'function') window.showSlide(d.page - 1);
+                else if (typeof window.nextSlide === 'function' && d.delta > 0) window.nextSlide();
+                else if (typeof window.prevSlide === 'function' && d.delta < 0) window.prevSlide();
+                else {
+                  const key = d.delta >= 0 ? 'ArrowRight' : 'ArrowLeft';
+                  document.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+                }
+              } else if (d.eventType === 'reset') {
+                location.hash = '';
+                window.scrollTo(0, 0);
+                if (typeof window.goToSlide === 'function') window.goToSlide(0);
+                else if (typeof window.showSlide === 'function') window.showSlide(0);
+              }
+            });
+          })();
+        <\/script>
+      `;
+      if (/<\/body>/i.test(rawHtml)) {
+        return rawHtml.replace(/<\/body>/i, bridgeScript + '</body>');
+      }
+      return rawHtml + bridgeScript;
+    }
+
+    function buildSyncedPresentationSpec(rawUrl, page = 1) {
+      if (uploadedHtmlContent && rawUrl.startsWith('[Local File]')) {
+        return {
+          kind: 'html-srcdoc',
+          srcdoc: injectHtmlSyncBridge(uploadedHtmlContent),
+          embedUrl: '',
+          page
+        };
+      }
+
       let url = rawUrl.trim();
       if (!/^https?:\/\//i.test(url)) {
         url = 'https://' + url;
       }
 
-      // 1. Google Slides URL -> /embed
+      // 1. Google Slides URL -> /embed with rm=minimal & slide parameter
       const slidesMatch = url.match(/docs\.google\.com\/presentation\/d\/([a-zA-Z0-9_-]+)/);
       if (slidesMatch) {
-        return `https://docs.google.com/presentation/d/${slidesMatch[1]}/embed?start=false&loop=false&delayms=3000`;
+        const id = slidesMatch[1];
+        const slideHash = page > 1 ? `#slide=id.p${page}` : '';
+        return {
+          kind: 'google-slides',
+          embedUrl: `https://docs.google.com/presentation/d/${id}/embed?start=false&loop=false&rm=minimal&slide=${page}${slideHash}`,
+          page
+        };
       }
 
-      // 2. Google Drive File / PDF URL -> /preview
+      // 2. Google Drive File / PDF URL -> /preview#page=N
       const driveMatch = url.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/);
       if (driveMatch) {
-        return `https://drive.google.com/file/d/${driveMatch[1]}/preview`;
+        return {
+          kind: 'gdrive-pdf',
+          embedUrl: `https://drive.google.com/file/d/${driveMatch[1]}/preview#page=${page}`,
+          page
+        };
       }
 
       // 3. Google Docs URL -> /preview
       const docsMatch = url.match(/docs\.google\.com\/document\/d\/([a-zA-Z0-9_-]+)/);
       if (docsMatch) {
-        return `https://docs.google.com/document/d/${docsMatch[1]}/preview`;
+        return {
+          kind: 'gdocs',
+          embedUrl: `https://docs.google.com/document/d/${docsMatch[1]}/preview`,
+          page
+        };
       }
 
-      // 4. Direct PDF link -> Google Docs Viewer for reliable mobile iframe rendering
+      // 4. Direct PDF link -> #page=N with toolbar hidden
       if (/\.pdf(\?.*)?$/i.test(url)) {
-        return `https://docs.google.com/gview?embedded=true&url=${encodeURIComponent(url)}`;
+        const basePdf = url.split('#')[0];
+        return {
+          kind: 'direct-pdf',
+          embedUrl: `${basePdf}#page=${page}&toolbar=0&navpanes=0`,
+          page
+        };
       }
 
-      return url;
+      // 5. External Interactive HTML URL -> sync via query + hash slide index
+      const cleanBase = url.split('#')[0];
+      const sep = cleanBase.includes('?') ? '&' : '?';
+      const syncedHtmlUrl = page > 1 ? `${cleanBase}${sep}slide=${page}&page=${page}#slide-${page}` : url;
+      return {
+        kind: 'external-html',
+        embedUrl: syncedHtmlUrl,
+        page
+      };
     }
+
+    // Mirror real-time clicks/keys/scrolls inside GM's local HTML presentation to all students
+    window.addEventListener('message', (event) => {
+      if (role !== 'coach' || !activePresentation) return;
+      const d = event.data;
+      if (d && d.source === 'OSC_HTML_GM_EVENT') {
+        broadcastToAll({
+          type: 'PRESENTATION_HTML_ACTION',
+          action: d
+        });
+      }
+    });
 
     function toggleFullscreen(cardId) {
       const card = document.getElementById(cardId);
@@ -1725,43 +1908,146 @@
       badge.classList.toggle('show', unreadMessages > 0);
     }
 
-    /* --- Presentation Sharing (Coach) --- */
+    /* --- Presentation Sharing & Live GM Sync Control (Coach) --- */
+    let currentPresPage = 1;
+
+    function applyPresentationToFrame(iframeEl, pres, isGmFrame = false) {
+      if (isGmFrame) iframeEl.name = 'gm-pres-frame';
+      if (pres.kind === 'html-srcdoc' && pres.srcdoc) {
+        iframeEl.removeAttribute('src');
+        iframeEl.srcdoc = pres.srcdoc;
+      } else {
+        iframeEl.removeAttribute('srcdoc');
+        iframeEl.src = 'about:blank';
+        setTimeout(() => {
+          iframeEl.src = pres.embedUrl;
+        }, 30);
+      }
+    }
+
     function sharePresentation() {
       const rawUrl = document.getElementById('slide-url-input').value.trim();
       const title = document.getElementById('slide-title-input').value.trim() || 'Coach Presentation';
 
-      if (!rawUrl) {
-        showToast('Please paste a Google Slides or PDF link first.', 'warn');
+      if (!rawUrl && !uploadedHtmlContent) {
+        showToast('Paste a Slides/PDF/HTML link or choose a local .html file first.', 'warn');
         return;
       }
 
-      const embedUrl = convertToEmbedUrl(rawUrl);
+      if (!rawUrl.startsWith('[Local File]')) {
+        uploadedHtmlContent = null;
+      }
+
+      currentPresPage = 1;
+      document.getElementById('gm-page-jump').value = 1;
+      document.getElementById('gm-sync-badge').textContent = 'Slide / Page 1';
+
+      const spec = buildSyncedPresentationSpec(rawUrl, currentPresPage);
       activePresentation = {
         title,
-        embedUrl,
-        rawUrl: /^https?:\/\//i.test(rawUrl) ? rawUrl : 'https://' + rawUrl
+        rawUrl,
+        ...spec
       };
 
       const card = document.getElementById('coach-presentation-card');
+      const iframe = document.getElementById('coach-pres-iframe');
       document.getElementById('coach-pres-title').textContent = `📽️ ${title}`;
-      document.getElementById('coach-pres-iframe').src = embedUrl;
+      applyPresentationToFrame(iframe, activePresentation, true);
+
       card.classList.add('active');
       document.getElementById('btn-stop-slide').classList.remove('hidden');
+      document.getElementById('gm-remote-control-card').classList.remove('hidden');
 
       broadcastToAll({
         type: 'PRESENTATION_START',
         presentation: activePresentation
       });
 
-      showToast('📡 Presentation shared to all students!', 'success');
+      showToast('📡 Shared & synced to all student screens!', 'success');
+    }
+
+    function gmStepPresentation(delta) {
+      if (!activePresentation) return;
+      const nextPage = Math.max(1, currentPresPage + delta);
+      gmJumpPresentation(nextPage, delta);
+    }
+
+    function gmJumpPresentation(targetPage, delta = 1) {
+      if (!activePresentation) return;
+      const pageNum = Math.max(1, parseInt(targetPage, 10) || 1);
+      currentPresPage = pageNum;
+      document.getElementById('gm-page-jump').value = pageNum;
+      document.getElementById('gm-sync-badge').textContent = `Slide / Page ${pageNum}`;
+
+      if (activePresentation.kind === 'html-srcdoc') {
+        const cmd = { source: 'OSC_HTML_SYNC_CMD', eventType: 'step', page: pageNum, delta };
+        const gmFrame = document.getElementById('coach-pres-iframe');
+        if (gmFrame && gmFrame.contentWindow) {
+          gmFrame.contentWindow.postMessage(cmd, '*');
+        }
+        broadcastToAll({
+          type: 'PRESENTATION_HTML_ACTION',
+          action: cmd
+        });
+        return;
+      }
+
+      const spec = buildSyncedPresentationSpec(activePresentation.rawUrl, pageNum);
+      activePresentation = {
+        ...activePresentation,
+        ...spec
+      };
+
+      const gmFrame = document.getElementById('coach-pres-iframe');
+      applyPresentationToFrame(gmFrame, activePresentation, true);
+
+      broadcastToAll({
+        type: 'PRESENTATION_SYNC_PAGE',
+        presentation: activePresentation
+      });
+    }
+
+    function gmTriggerHtmlAction(actionType) {
+      if (!activePresentation) return;
+      if (actionType === 'reset') {
+        currentPresPage = 1;
+        document.getElementById('gm-page-jump').value = 1;
+        document.getElementById('gm-sync-badge').textContent = 'Slide / Page 1';
+      } else if (actionType === 'next') {
+        currentPresPage++;
+        document.getElementById('gm-page-jump').value = currentPresPage;
+        document.getElementById('gm-sync-badge').textContent = `Slide / Page ${currentPresPage}`;
+      }
+
+      if (activePresentation.kind === 'html-srcdoc') {
+        const cmd = {
+          source: 'OSC_HTML_SYNC_CMD',
+          eventType: actionType === 'reset' ? 'reset' : 'step',
+          page: currentPresPage,
+          delta: 1
+        };
+        const gmFrame = document.getElementById('coach-pres-iframe');
+        if (gmFrame && gmFrame.contentWindow) {
+          gmFrame.contentWindow.postMessage(cmd, '*');
+        }
+        broadcastToAll({
+          type: 'PRESENTATION_HTML_ACTION',
+          action: cmd
+        });
+      } else {
+        gmJumpPresentation(currentPresPage, 1);
+      }
     }
 
     function stopPresentation() {
       activePresentation = null;
       const card = document.getElementById('coach-presentation-card');
       card.classList.remove('active', 'fullscreen');
-      document.getElementById('coach-pres-iframe').src = '';
+      const iframe = document.getElementById('coach-pres-iframe');
+      iframe.removeAttribute('srcdoc');
+      iframe.src = '';
       document.getElementById('btn-stop-slide').classList.add('hidden');
+      document.getElementById('gm-remote-control-card').classList.add('hidden');
 
       broadcastToAll({ type: 'PRESENTATION_STOP' });
       showToast('Stopped sharing presentation.', 'info');
@@ -2326,6 +2612,21 @@
           if (navigator.vibrate) navigator.vibrate(80);
           break;
 
+        case 'PRESENTATION_SYNC_PAGE':
+          showPresentationOnStudent(data.presentation);
+          break;
+
+        case 'PRESENTATION_HTML_ACTION': {
+          const stFrame = document.getElementById('student-pres-iframe');
+          if (stFrame && stFrame.contentWindow && data.action) {
+            stFrame.contentWindow.postMessage({
+              ...data.action,
+              source: 'OSC_HTML_SYNC_CMD'
+            }, '*');
+          }
+          break;
+        }
+
         case 'PRESENTATION_STOP':
           hidePresentationOnStudent();
           showToast('Coach closed the presentation.', 'info');
@@ -2453,8 +2754,10 @@
 
     function showPresentationOnStudent(pres) {
       const card = document.getElementById('student-presentation-card');
-      document.getElementById('student-pres-title').textContent = `📽️ ${pres.title} (Preview)`;
-      document.getElementById('student-pres-iframe').src = pres.embedUrl;
+      const iframe = document.getElementById('student-pres-iframe');
+      const pageTag = pres.page && pres.page > 1 ? ` — #${pres.page}` : '';
+      document.getElementById('student-pres-title').textContent = `📽️ ${pres.title}${pageTag} (Preview)`;
+      applyPresentationToFrame(iframe, pres, false);
       card.classList.add('active');
     }
 
@@ -2513,8 +2816,10 @@
 
     function hidePresentationOnStudent() {
       const card = document.getElementById('student-presentation-card');
+      const iframe = document.getElementById('student-pres-iframe');
       card.classList.remove('active', 'fullscreen');
-      document.getElementById('student-pres-iframe').src = '';
+      iframe.removeAttribute('srcdoc');
+      iframe.src = '';
     }
 
     function renderPointFriendGrid(isActive, onlineStudents) {
