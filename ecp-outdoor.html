@@ -396,6 +396,87 @@
       border: none;
       display: block;
     }
+    /* Lock interaction on student presentation so it acts purely as a live preview */
+    #student-presentation-card .presentation-frame-wrap iframe {
+      pointer-events: none;
+      user-select: none;
+    }
+    .preview-shield {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      background: transparent;
+    }
+
+    /* Fast Buzzer ("Siapa Cepat Dia Dapat") */
+    .buzzer-card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 20px;
+      text-align: center;
+      box-shadow: var(--shadow);
+      margin-bottom: 14px;
+      border: 2px solid var(--border);
+      display: none;
+    }
+    .buzzer-card.active {
+      display: block;
+      animation: popIn 0.25s ease;
+    }
+    .buzzer-btn {
+      width: 150px;
+      height: 150px;
+      border-radius: 50%;
+      border: 6px solid #fecaca;
+      background: radial-gradient(circle at 35% 35%, #ef4444, #b91c1c);
+      color: #fff;
+      font-size: 1.35rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      box-shadow: 0 12px 0 #7f1d1d, 0 18px 28px rgba(185, 28, 28, 0.35);
+      cursor: pointer;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      margin: 10px auto;
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+    }
+    .buzzer-btn:active:not(:disabled) {
+      transform: translateY(8px);
+      box-shadow: 0 4px 0 #7f1d1d, 0 8px 14px rgba(185, 28, 28, 0.35);
+    }
+    .buzzer-btn:disabled {
+      background: #94a3b8;
+      border-color: #cbd5e1;
+      box-shadow: 0 6px 0 #64748b;
+      cursor: not-allowed;
+      opacity: 0.75;
+    }
+    .buzzer-btn.won {
+      background: radial-gradient(circle at 35% 35%, #10b981, #047857);
+      border-color: #a7f3d0;
+      box-shadow: 0 8px 0 #064e3b;
+      opacity: 1;
+    }
+
+    /* Emoji Speaking Card */
+    .emoji-speaking-bar {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      background: #f8fafc;
+      padding: 8px 12px;
+      border-top: 1px solid var(--border);
+    }
+    .emoji-custom-input {
+      width: 68px !important;
+      padding: 6px 8px !important;
+      text-align: center;
+      font-size: 1.35rem !important;
+      border-radius: 10px !important;
+    }
 
     /* Passing Ball Stage */
     .ball-stage {
@@ -861,6 +942,24 @@
           </div>
         </div>
 
+        <!-- Fast Buzzer ("Siapa Cepat Dia Dapat") -->
+        <div class="card">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px;">
+            <div>
+              <h3 style="font-size:1rem;">🔔 Fast Buzzer (Siapa Cepat Dia Dapat)</h3>
+              <p style="font-size:0.82rem; color:var(--text-muted);">First tap locks everyone else. Sound plays only on GM's phone.</p>
+            </div>
+            <div style="display:flex; gap:6px;">
+              <button class="btn btn-primary btn-sm" id="btn-open-buzzer" onclick="openBuzzerRound()">🔔 Open</button>
+              <button class="btn btn-accent btn-sm hidden" id="btn-reset-buzzer" onclick="resetBuzzerRound()">🔄 Reset</button>
+              <button class="btn btn-danger btn-sm hidden" id="btn-close-buzzer" onclick="closeBuzzerRound()">✖ Close</button>
+            </div>
+          </div>
+          <div id="coach-buzzer-status" style="font-size:0.88rem; color:var(--text-muted); background:var(--surface-soft); padding:12px; border-radius:12px; text-align:center;">
+            Status: <b>Off</b>. Tap <b>Open</b> to show the buzzer button on all students' screens.
+          </div>
+        </div>
+
         <!-- Point a Friend Feature -->
         <div class="card">
           <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:8px;">
@@ -977,6 +1076,15 @@
             <button class="emoji-btn" onclick="coachSendEmoji('🎉')">🎉</button>
             <button class="emoji-btn" onclick="coachSendEmoji('💡')">💡</button>
             <button class="emoji-btn" onclick="coachSendEmoji('❤️')">❤️</button>
+            <button class="emoji-btn" onclick="coachSendEmoji('✈️')">✈️</button>
+            <button class="emoji-btn" onclick="coachSendEmoji('🍜')">🍜</button>
+            <button class="emoji-btn" onclick="coachSendEmoji('🏖️')">🏖️</button>
+            <button class="emoji-btn" onclick="coachSendEmoji('😱')">😱</button>
+          </div>
+          <div class="emoji-speaking-bar">
+            <span style="font-size:0.78rem; font-weight:700; color:var(--text-muted); flex:1;">🎭 Send Emoji Speaking Prompt:</span>
+            <input type="text" id="coach-custom-emoji" class="emoji-custom-input" placeholder="🦁" maxlength="8" />
+            <button class="btn btn-indigo btn-sm" onclick="coachSendCustomEmoji()">Send Emoji</button>
           </div>
           <div class="chat-input-row">
             <input type="text" id="coach-chat-input" placeholder="Write feedback or hint..." onkeydown="if(event.key==='Enter') coachSendMessage()" />
@@ -1027,20 +1135,36 @@
         <div class="timer-clock" id="student-timer-display">00:30</div>
       </div>
 
-      <!-- Live Presentation Screen from Coach -->
+      <!-- Live Presentation Screen from Coach (Read-Only Preview Mode) -->
       <div class="presentation-card" id="student-presentation-card">
         <div class="presentation-header">
           <span style="font-size:0.84rem; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" id="student-pres-title">
-            📽️ Coach's Presentation
+            📽️ Coach's Presentation (Preview)
           </span>
           <div style="display:flex; gap:6px; flex-shrink:0;">
-            <a id="student-pres-ext" href="#" target="_blank" rel="noopener" class="btn btn-soft btn-sm" style="text-decoration:none;">↗ Open</a>
+            <span style="font-size:0.72rem; background:rgba(255,255,255,0.15); padding:4px 8px; border-radius:8px; display:inline-flex; align-items:center;">👁️ View Only</span>
             <button class="btn btn-primary btn-sm" onclick="toggleFullscreen('student-presentation-card')">⛶ Fullscreen</button>
           </div>
         </div>
         <div class="presentation-frame-wrap">
-          <iframe id="student-pres-iframe" allowfullscreen></iframe>
+          <div class="preview-shield"></div>
+          <iframe id="student-pres-iframe" sandbox="allow-scripts allow-same-origin" allowfullscreen></iframe>
         </div>
+      </div>
+
+      <!-- Fast Buzzer ("Siapa Cepat Dia Dapat") on Student Screen -->
+      <div class="buzzer-card" id="student-buzzer-card">
+        <div style="font-size:0.75rem; font-weight:800; text-transform:uppercase; color:var(--danger); letter-spacing:0.06em;">
+          🔔 Fast Buzzer — Siapa Cepat Dia Dapat!
+        </div>
+        <h3 id="student-buzzer-heading" style="margin-top:4px; font-size:1.05rem;">Tap the bell as fast as you can!</h3>
+        <button class="buzzer-btn" id="student-buzzer-btn" onclick="pressStudentBuzzer()">
+          <span style="font-size:2.2rem;">🔔</span>
+          <span id="student-buzzer-btn-label">PRESS!</span>
+        </button>
+        <p id="student-buzzer-sub" style="font-size:0.84rem; color:var(--text-muted);">
+          Waiting for fastest student...
+        </p>
       </div>
 
       <!-- Passing Ball & Spotlight Display -->
@@ -1096,7 +1220,7 @@
         </div>
         <div class="chat-messages" id="student-chat-messages">
           <div style="text-align:center; color:var(--text-muted); font-size:0.84rem; margin-top:30px;">
-            Say hello to your Coach! Send emojis alone for big reactions 🎉
+            Say hello or send any emoji from your keyboard for Speaking Prompts! 🎭
           </div>
         </div>
         <div class="quick-emojis">
@@ -1106,9 +1230,18 @@
           <button class="emoji-btn" onclick="studentSendEmoji('👍')">👍</button>
           <button class="emoji-btn" onclick="studentSendEmoji('😅')">😅</button>
           <button class="emoji-btn" onclick="studentSendEmoji('❤️')">❤️</button>
+          <button class="emoji-btn" onclick="studentSendEmoji('✈️')">✈️</button>
+          <button class="emoji-btn" onclick="studentSendEmoji('🍜')">🍜</button>
+          <button class="emoji-btn" onclick="studentSendEmoji('🏖️')">🏖️</button>
+          <button class="emoji-btn" onclick="studentSendEmoji('😱')">😱</button>
+        </div>
+        <div class="emoji-speaking-bar">
+          <span style="font-size:0.78rem; font-weight:700; color:var(--text-muted); flex:1;">🎭 Emoji Speaking (pick from keyboard):</span>
+          <input type="text" id="student-custom-emoji" class="emoji-custom-input" placeholder="😊" maxlength="8" oninput="handleCustomEmojiInput(this)" />
+          <button class="btn btn-indigo btn-sm" onclick="sendCustomKeyboardEmoji()">Send Emoji</button>
         </div>
         <div class="chat-input-row">
-          <input type="text" id="student-chat-input" placeholder="Message Coach or send emoji..." onkeydown="if(event.key==='Enter') studentSendMessage()" />
+          <input type="text" id="student-chat-input" placeholder="Message Coach or type any emoji..." onkeydown="if(event.key==='Enter') studentSendMessage()" />
           <button class="btn btn-primary" onclick="studentSendMessage()">Send</button>
         </div>
       </div>
@@ -1147,6 +1280,7 @@
     let currentBallHolderId = null;
     let pointFriendActive = false;
     let activePresentation = null; // { title, embedUrl, rawUrl }
+    let buzzerState = { active: false, locked: false, winnerId: null, winnerName: '' };
     let unreadMessages = 0;
     let activeCoachTab = 'activities';
 
@@ -1298,11 +1432,11 @@
       const trimmed = str.trim();
       if (!trimmed) return false;
       const noSpace = trimmed.replace(/\s+/g, '');
-      const emojiRegex = /^(?:\p{Extended_Pictographic}|\p{Emoji_Presentation}|\uFE0F|\u200D)+$/u;
+      const emojiRegex = /^(?:\p{Extended_Pictographic}|\p{Emoji_Presentation}|\p{Emoji_Modifier}|\uFE0F|\u200D)+$/u;
       const segmenter = typeof Intl !== 'undefined' && Intl.Segmenter
         ? [...new Intl.Segmenter().segment(noSpace)]
         : [...noSpace];
-      return emojiRegex.test(noSpace) && segmenter.length <= 4;
+      return emojiRegex.test(noSpace) && segmenter.length <= 6;
     }
 
     function escapeHtml(text) {
@@ -1415,6 +1549,8 @@
           markStudentOffline(data.deviceId, true);
         } else if (data.type === 'POINT_STUDENT') {
           handleStudentPointedFriend(data);
+        } else if (data.type === 'BUZZER_PRESS') {
+          handleStudentBuzzerPress(data);
         }
       });
 
@@ -1478,6 +1614,7 @@
         timerRemaining,
         pointFriendActive,
         activePresentation,
+        buzzerState,
         onlineStudents: getOnlineStudentsList()
       });
 
@@ -1766,6 +1903,103 @@
       });
     }
 
+    /* --- Fast Buzzer ("Siapa Cepat Dia Dapat") — GM Control & GM-Only Sound --- */
+    function playGmBellSound() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const now = ctx.currentTime;
+
+        // Crisp bell chime (fundamental + harmonic overtone) played ONLY on GM device
+        const freqs = [880, 1760, 2637];
+        freqs.forEach((f, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = i === 0 ? 'sine' : 'triangle';
+          osc.frequency.setValueAtTime(f, now);
+
+          const peak = i === 0 ? 0.55 : (i === 1 ? 0.25 : 0.12);
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.exponentialRampToValueAtTime(peak, now + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.1);
+
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 1.15);
+        });
+      } catch (e) {}
+    }
+
+    function openBuzzerRound() {
+      buzzerState = { active: true, locked: false, winnerId: null, winnerName: '' };
+      updateCoachBuzzerUI();
+      broadcastToAll({ type: 'BUZZER_UPDATE', buzzerState });
+      showToast('🔔 Buzzer is OPEN! Waiting for fastest student...', 'success');
+    }
+
+    function resetBuzzerRound() {
+      buzzerState = { active: true, locked: false, winnerId: null, winnerName: '' };
+      updateCoachBuzzerUI();
+      broadcastToAll({ type: 'BUZZER_UPDATE', buzzerState });
+      showToast('🔄 Buzzer reset! Ready for next question.', 'info');
+    }
+
+    function closeBuzzerRound() {
+      buzzerState = { active: false, locked: false, winnerId: null, winnerName: '' };
+      updateCoachBuzzerUI();
+      broadcastToAll({ type: 'BUZZER_UPDATE', buzzerState });
+      showToast('Closed Fast Buzzer.', 'info');
+    }
+
+    function handleStudentBuzzerPress(data) {
+      // Only accept if buzzer is active and NOT yet locked!
+      if (!buzzerState.active || buzzerState.locked) return;
+
+      const st = students[data.deviceId];
+      if (!st || !st.online) return;
+
+      buzzerState = {
+        active: true,
+        locked: true,
+        winnerId: st.deviceId,
+        winnerName: st.name
+      };
+
+      // Play bell sound ONLY on Coach/GM device
+      playGmBellSound();
+
+      updateCoachBuzzerUI();
+      broadcastToAll({ type: 'BUZZER_UPDATE', buzzerState });
+      showToast(`🔔 ${st.name} pressed the bell first!`, 'success');
+    }
+
+    function updateCoachBuzzerUI() {
+      const btnOpen = document.getElementById('btn-open-buzzer');
+      const btnReset = document.getElementById('btn-reset-buzzer');
+      const btnClose = document.getElementById('btn-close-buzzer');
+      const statusEl = document.getElementById('coach-buzzer-status');
+
+      btnOpen.classList.toggle('hidden', buzzerState.active);
+      btnReset.classList.toggle('hidden', !buzzerState.active);
+      btnClose.classList.toggle('hidden', !buzzerState.active);
+
+      if (!buzzerState.active) {
+        statusEl.style.background = 'var(--surface-soft)';
+        statusEl.style.color = 'var(--text-muted)';
+        statusEl.innerHTML = `Status: <b>Off</b>. Tap <b>Open</b> to show the buzzer button on all students' screens.`;
+      } else if (buzzerState.locked) {
+        statusEl.style.background = '#dcfce7';
+        statusEl.style.color = '#166534';
+        statusEl.innerHTML = `🏆 FASTEST: <b style="font-size:1.05rem;">${escapeHtml(buzzerState.winnerName)}</b>! (All others locked — tap <b>Reset</b> for next round)`;
+      } else {
+        statusEl.style.background = '#fef3c7';
+        statusEl.style.color = '#92400e';
+        statusEl.innerHTML = `🟢 <b>LIVE & READY!</b> Waiting for the fastest student to press...`;
+      }
+    }
+
     /* --- Smart Shuffle Partners (Coach) --- */
     function shufflePartners() {
       const online = Object.values(students).filter(s => s.online);
@@ -1908,6 +2142,17 @@
 
     function coachSendEmoji(emoji) {
       sendCoachPayload(emoji);
+    }
+
+    function coachSendCustomEmoji() {
+      const input = document.getElementById('coach-custom-emoji');
+      const val = input.value.trim();
+      if (!val) {
+        showToast('Pick an emoji from your keyboard first!', 'warn');
+        return;
+      }
+      input.value = '';
+      sendCoachPayload(val);
     }
 
     function coachSendMessage() {
@@ -2066,6 +2311,10 @@
             showPresentationOnStudent(data.activePresentation);
           }
 
+          if (data.buzzerState) {
+            renderStudentBuzzer(data.buzzerState);
+          }
+
           renderPointFriendGrid(data.pointFriendActive, data.onlineStudents || []);
 
           showToast(data.isRejoin ? 'Welcome back to the class!' : `Connected to ${data.coachName}'s class!`, 'success');
@@ -2080,6 +2329,10 @@
         case 'PRESENTATION_STOP':
           hidePresentationOnStudent();
           showToast('Coach closed the presentation.', 'info');
+          break;
+
+        case 'BUZZER_UPDATE':
+          renderStudentBuzzer(data.buzzerState);
           break;
 
         case 'ROSTER_UPDATE':
@@ -2200,10 +2453,62 @@
 
     function showPresentationOnStudent(pres) {
       const card = document.getElementById('student-presentation-card');
-      document.getElementById('student-pres-title').textContent = `📽️ ${pres.title}`;
+      document.getElementById('student-pres-title').textContent = `📽️ ${pres.title} (Preview)`;
       document.getElementById('student-pres-iframe').src = pres.embedUrl;
-      document.getElementById('student-pres-ext').href = pres.rawUrl;
       card.classList.add('active');
+    }
+
+    function renderStudentBuzzer(state) {
+      const card = document.getElementById('student-buzzer-card');
+      const btn = document.getElementById('student-buzzer-btn');
+      const btnLabel = document.getElementById('student-buzzer-btn-label');
+      const heading = document.getElementById('student-buzzer-heading');
+      const sub = document.getElementById('student-buzzer-sub');
+
+      if (!state || !state.active) {
+        card.classList.remove('active');
+        return;
+      }
+
+      card.classList.add('active');
+      btn.classList.remove('won');
+
+      if (!state.locked) {
+        btn.disabled = false;
+        btnLabel.textContent = 'PRESS!';
+        heading.textContent = 'Tap the bell as fast as you can!';
+        sub.textContent = 'First tap locks everyone else!';
+      } else {
+        btn.disabled = true;
+        if (state.winnerId === myDeviceId) {
+          btn.classList.add('won');
+          btnLabel.textContent = 'YOU WON!';
+          heading.textContent = '🏆 YOU WERE THE FASTEST!';
+          sub.textContent = 'Speak now! Waiting for Coach to reset...';
+          if (navigator.vibrate) navigator.vibrate([120, 60, 120]);
+        } else {
+          btnLabel.textContent = 'LOCKED';
+          heading.textContent = `🔒 Locked! ${state.winnerName} was fastest!`;
+          sub.textContent = 'Wait for Coach to reset the buzzer.';
+        }
+      }
+    }
+
+    function pressStudentBuzzer() {
+      const btn = document.getElementById('student-buzzer-btn');
+      if (btn.disabled) return;
+      if (!coachConn || !coachConn.open) {
+        showToast('You are offline. Tap Reconnect first!', 'danger');
+        return;
+      }
+      // Optimistically disable locally to prevent double-tap while GM locks everyone
+      btn.disabled = true;
+      document.getElementById('student-buzzer-btn-label').textContent = 'SENT...';
+      coachConn.send({
+        type: 'BUZZER_PRESS',
+        deviceId: myDeviceId,
+        name: myStudentName
+      });
     }
 
     function hidePresentationOnStudent() {
@@ -2293,6 +2598,24 @@
     /* --- Student Chat & Panic Help --- */
     function studentSendEmoji(emoji) {
       sendStudentPayload(emoji, false);
+    }
+
+    function handleCustomEmojiInput(el) {
+      // Keep input clean for emoji speaking prompts
+      if (el.value.length > 8) {
+        el.value = el.value.slice(0, 8);
+      }
+    }
+
+    function sendCustomKeyboardEmoji() {
+      const input = document.getElementById('student-custom-emoji');
+      const val = input.value.trim();
+      if (!val) {
+        showToast('Tap the box and choose any emoji from your keyboard!', 'warn');
+        return;
+      }
+      input.value = '';
+      sendStudentPayload(val, false);
     }
 
     function studentSendMessage() {
