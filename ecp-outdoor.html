@@ -780,6 +780,86 @@
       gap: 10px;
     }
 
+    
+    /* Floating Live Reactions (TikTok Live Tap-Tap Style) */
+    #floating-reactions-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 9995;
+      overflow: hidden;
+    }
+
+    .floating-reaction {
+      position: fixed;
+      bottom: 72px;
+      font-size: 2.1rem;
+      user-select: none;
+      pointer-events: none;
+      will-change: transform, opacity;
+      filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.16));
+      animation: floatReactionUp var(--dur, 2.4s) cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+    }
+
+    @keyframes floatReactionUp {
+      0% {
+        opacity: 0;
+        transform: translate3d(0, 12px, 0) scale(0.35) rotate(0deg);
+      }
+      14% {
+        opacity: 1;
+        transform: translate3d(var(--sway1, 12px), -45px, 0) scale(1.18) rotate(var(--rot1, -8deg));
+      }
+      45% {
+        opacity: 1;
+        transform: translate3d(var(--sway2, -16px), -175px, 0) scale(1) rotate(var(--rot2, 10deg));
+      }
+      78% {
+        opacity: 0.85;
+        transform: translate3d(var(--sway3, 14px), -310px, 0) scale(0.95) rotate(var(--rot1, -6deg));
+      }
+      100% {
+        opacity: 0;
+        transform: translate3d(var(--sway4, -8px), -430px, 0) scale(0.8) rotate(var(--rot2, 8deg));
+      }
+    }
+
+    .live-reaction-dock {
+      position: fixed;
+      right: 14px;
+      bottom: 18px;
+      z-index: 9991;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .live-react-btn {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      border: 2px solid #fff;
+      font-size: 1.5rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.22);
+      transition: transform 0.1s ease;
+      user-select: none;
+      touch-action: manipulation;
+    }
+    .live-react-btn:active {
+      transform: scale(0.84);
+    }
+    .live-react-btn.love {
+      background: linear-gradient(135deg, #fb7185, #e11d48);
+    }
+    .live-react-btn.like {
+      background: linear-gradient(135deg, #38bdf8, #2563eb);
+    }
+
     .hidden { display: none !important; }
   </style>
 </head>
@@ -787,6 +867,9 @@
 
   <!-- Custom Toast Container -->
   <div id="toast-container"></div>
+
+  <!-- TikTok-Style Floating Reaction Layer (Visible on ALL screens including fullscreen) -->
+  <div id="floating-reactions-layer"></div>
 
   <!-- Custom Leave / Exit Confirmation Modal -->
   <div id="leave-modal" class="modal-backdrop">
@@ -1289,6 +1372,12 @@
           <button class="btn btn-primary" onclick="studentSendMessage()">Send</button>
         </div>
       </div>
+
+      <!-- TikTok-Style Floating Tap-Tap Like & Love Buttons -->
+      <div class="live-reaction-dock" aria-label="Send Live Reactions">
+        <button type="button" class="live-react-btn love" onclick="studentTapLiveReaction('❤️')" title="Tap-tap Love">❤️</button>
+        <button type="button" class="live-react-btn like" onclick="studentTapLiveReaction('👍')" title="Tap-tap Like">👍</button>
+      </div>
     </div>
 
   </div>
@@ -1514,13 +1603,14 @@
     }
 
     function injectHtmlSyncBridge(rawHtml) {
-      // Injects a dual-mode sync bridge (Event Mirror + Live DOM/Form/Scroll Snapshot)
-      // so ANY interactive HTML quiz operated by GM renders identically on every student's screen!
+      // Injects a dual-mode sync bridge (Event Mirror + Live DOM/Canvas/Form/Scroll Snapshot)
+      // Works reliably even if injected inside <head> or before <body> exists!
       const bridgeScript = `
         <script>
           (function() {
             const isGM = window.name === 'gm-pres-frame';
             let snapshotTimer = null;
+            let observerStarted = false;
 
             function captureDomSnapshot() {
               if (!isGM || !document.body) return;
@@ -1539,14 +1629,30 @@
                 }
               });
 
+              // Convert any active <canvas> elements to data-URL images so charts/drawings mirror too
+              const canvasSnapshots = [];
+              document.querySelectorAll('canvas').forEach((c) => {
+                try { canvasSnapshots.push(c.toDataURL('image/png')); } catch (e) { canvasSnapshots.push(null); }
+              });
+
               const clone = document.body.cloneNode(true);
-              // Strip script tags from snapshot so re-inserting doesn't re-run init scripts
               clone.querySelectorAll('script').forEach(s => s.remove());
+              clone.querySelectorAll('canvas').forEach((c, idx) => {
+                if (canvasSnapshots[idx]) {
+                  const img = document.createElement('img');
+                  img.src = canvasSnapshots[idx];
+                  img.className = c.className;
+                  img.style.cssText = c.style.cssText || 'max-width:100%;height:auto;';
+                  c.replaceWith(img);
+                }
+              });
+
               const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
 
               window.parent.postMessage({
                 source: 'OSC_HTML_GM_EVENT',
                 eventType: 'dom_snapshot',
+                htmlClass: document.documentElement.className || '',
                 bodyHtml: clone.innerHTML,
                 bodyClass: document.body.className,
                 bodyStyle: document.body.getAttribute('style') || '',
@@ -1560,25 +1666,34 @@
               snapshotTimer = setTimeout(captureDomSnapshot, delay);
             }
 
-            if (isGM) {
-              window.addEventListener('load', () => scheduleSnapshot(120));
-              document.addEventListener('click', () => scheduleSnapshot(50), true);
-              document.addEventListener('input', () => scheduleSnapshot(60), true);
-              document.addEventListener('change', () => scheduleSnapshot(50), true);
-              document.addEventListener('keyup', () => scheduleSnapshot(60), true);
-
-              // Watch ANY DOM mutation (quiz question change, timer, score update, CSS class highlight)
-              const observer = new MutationObserver(() => scheduleSnapshot(70));
-              window.addEventListener('DOMContentLoaded', () => {
-                if (document.body) {
-                  observer.observe(document.body, {
-                    childList: true,
-                    subtree: true,
-                    attributes: true,
-                    characterData: true
-                  });
-                }
+            function startDomObserver() {
+              if (!isGM || observerStarted || !document.body) return;
+              observerStarted = true;
+              const observer = new MutationObserver(() => scheduleSnapshot(65));
+              observer.observe(document.body, {
+                childList: true,
+                subtree: true,
+                attributes: true,
+                characterData: true
               });
+              scheduleSnapshot(100);
+            }
+
+            if (isGM) {
+              if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', startDomObserver);
+              } else {
+                startDomObserver();
+              }
+              window.addEventListener('load', () => {
+                startDomObserver();
+                scheduleSnapshot(150);
+              });
+              document.addEventListener('click', () => scheduleSnapshot(45), true);
+              document.addEventListener('input', () => scheduleSnapshot(55), true);
+              document.addEventListener('change', () => scheduleSnapshot(45), true);
+              document.addEventListener('keyup', () => scheduleSnapshot(55), true);
+              document.addEventListener('keydown', () => scheduleSnapshot(65), true);
 
               let scrollTimeout;
               window.addEventListener('scroll', function() {
@@ -1594,19 +1709,29 @@
               }, { passive: true });
             }
 
+            function applySnapshotToStudent(d) {
+              if (!document.body) return;
+              if (typeof d.htmlClass === 'string') document.documentElement.className = d.htmlClass;
+              document.body.className = d.bodyClass || '';
+              if (d.bodyStyle) document.body.setAttribute('style', d.bodyStyle);
+              document.body.innerHTML = d.bodyHtml;
+              if (typeof d.scrollRatio === 'number') {
+                const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+                window.scrollTo({ top: d.scrollRatio * maxScroll, behavior: 'auto' });
+              }
+            }
+
             window.addEventListener('message', function(e) {
               const d = e.data;
               if (!d || d.source !== 'OSC_HTML_SYNC_CMD') return;
 
               if (d.eventType === 'request_snapshot' && isGM) {
                 captureDomSnapshot();
-              } else if (d.eventType === 'dom_snapshot' && !isGM && document.body) {
-                document.body.className = d.bodyClass || '';
-                if (d.bodyStyle) document.body.setAttribute('style', d.bodyStyle);
-                document.body.innerHTML = d.bodyHtml;
-                if (typeof d.scrollRatio === 'number') {
-                  const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-                  window.scrollTo({ top: d.scrollRatio * maxScroll, behavior: 'auto' });
+              } else if (d.eventType === 'dom_snapshot' && !isGM) {
+                if (document.body) {
+                  applySnapshotToStudent(d);
+                } else {
+                  window.addEventListener('DOMContentLoaded', () => applySnapshotToStudent(d), { once: true });
                 }
               } else if (d.eventType === 'scroll') {
                 const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
@@ -1625,6 +1750,16 @@
                 location.reload();
               }
             });
+
+            // Tell parent frame that student iframe is ready to receive the latest snapshot immediately
+            if (!isGM) {
+              const notifyReady = () => window.parent.postMessage({ source: 'OSC_STUDENT_IFRAME_READY' }, '*');
+              if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', notifyReady);
+              } else {
+                notifyReady();
+              }
+            }
           })();
         <\/script>
       `;
@@ -1785,6 +1920,19 @@
           handleStudentPointedFriend(data);
         } else if (data.type === 'BUZZER_PRESS') {
           handleStudentBuzzerPress(data);
+        } else if (data.type === 'REQUEST_LATEST_HTML_SNAPSHOT') {
+          if (latestHtmlSnapshot && conn && conn.open) {
+            conn.send({ type: 'PRESENTATION_HTML_ACTION', action: latestHtmlSnapshot });
+          } else {
+            const gmFrame = document.getElementById('coach-pres-iframe');
+            if (gmFrame && gmFrame.contentWindow) {
+              gmFrame.contentWindow.postMessage({ source: 'OSC_HTML_SYNC_CMD', eventType: 'request_snapshot' }, '*');
+            }
+          }
+        } else if (data.type === 'LIVE_REACTION_TAP') {
+          const emoji = data.emoji === '👍' ? '👍' : '❤️';
+          spawnFloatingReaction(emoji);
+          broadcastToAll({ type: 'LIVE_REACTION_SHOW', emoji }, data.deviceId);
         }
       });
 
@@ -2044,6 +2192,24 @@
       }
     }
 
+    let pendingStudentHtmlSnapshot = null;
+
+    // Listen when student's srcdoc iframe finishes parsing so we push any queued/latest snapshot right away
+    window.addEventListener('message', (event) => {
+      if (role === 'student' && event.data && event.data.source === 'OSC_STUDENT_IFRAME_READY') {
+        const stFrame = document.getElementById('student-pres-iframe');
+        if (stFrame && stFrame.contentWindow && pendingStudentHtmlSnapshot) {
+          stFrame.contentWindow.postMessage({
+            ...pendingStudentHtmlSnapshot,
+            source: 'OSC_HTML_SYNC_CMD'
+          }, '*');
+        }
+        if (coachConn && coachConn.open) {
+          coachConn.send({ type: 'REQUEST_LATEST_HTML_SNAPSHOT' });
+        }
+      }
+    });
+
     function applyPresentationToFrame(iframeEl, pres, isGmFrame = false) {
       const videoEl = isGmFrame
         ? document.getElementById('coach-screen-video')
@@ -2061,15 +2227,31 @@
       }
       iframeEl.style.display = 'block';
 
-      if (isGmFrame) iframeEl.name = 'gm-pres-frame';
+      if (isGmFrame) {
+        iframeEl.name = 'gm-pres-frame';
+      } else {
+        iframeEl.name = 'student-pres-frame';
+      }
+
       if (pres.kind === 'html-srcdoc' && pres.srcdoc) {
         iframeEl.removeAttribute('src');
         iframeEl.srcdoc = pres.srcdoc;
-        if (!isGmFrame && pres.latestSnapshot) {
+        if (isGmFrame) {
           iframeEl.onload = () => {
-            if (iframeEl.contentWindow) {
+            setTimeout(() => {
+              if (iframeEl.contentWindow) {
+                iframeEl.contentWindow.postMessage({ source: 'OSC_HTML_SYNC_CMD', eventType: 'request_snapshot' }, '*');
+              }
+            }, 120);
+          };
+        } else {
+          if (pres.latestSnapshot) {
+            pendingStudentHtmlSnapshot = pres.latestSnapshot;
+          }
+          iframeEl.onload = () => {
+            if (iframeEl.contentWindow && pendingStudentHtmlSnapshot) {
               iframeEl.contentWindow.postMessage({
-                ...pres.latestSnapshot,
+                ...pendingStudentHtmlSnapshot,
                 source: 'OSC_HTML_SYNC_CMD'
               }, '*');
             }
@@ -2084,7 +2266,7 @@
       }
     }
 
-    function sharePresentation() {
+    async function sharePresentation() {
       const rawUrl = document.getElementById('slide-url-input').value.trim();
       const title = document.getElementById('slide-title-input').value.trim() || 'Coach Presentation';
 
@@ -2095,16 +2277,34 @@
 
       if (!rawUrl.startsWith('[Local File]')) {
         uploadedHtmlContent = null;
+        // If user pasted a direct .html URL, try fetching its source so interactive clicks mirror live via srcdoc bridge!
+        let normalizedUrl = /^https?:\/\//i.test(rawUrl) ? rawUrl : 'https://' + rawUrl;
+        if (/\.html?(\?.*)?$/i.test(normalizedUrl)) {
+          try {
+            const resp = await fetch(normalizedUrl);
+            if (resp.ok) {
+              const fetchedHtml = await resp.text();
+              if (fetchedHtml && /<html|<body|<div/i.test(fetchedHtml)) {
+                const baseHref = normalizedUrl.substring(0, normalizedUrl.lastIndexOf('/') + 1);
+                uploadedHtmlContent = fetchedHtml.replace(/<head[^>]*>/i, (m) => `${m}<base href="${baseHref}">`);
+              }
+            }
+          } catch (e) {}
+        }
       }
 
       currentPresPage = 1;
+      latestHtmlSnapshot = null;
       document.getElementById('gm-page-jump').value = 1;
       document.getElementById('gm-sync-badge').textContent = 'Slide / Page 1';
 
-      const spec = buildSyncedPresentationSpec(rawUrl, currentPresPage);
+      const effectiveRawUrl = uploadedHtmlContent && !rawUrl.startsWith('[Local File]')
+        ? `[Local File] ${rawUrl}`
+        : rawUrl;
+      const spec = buildSyncedPresentationSpec(effectiveRawUrl, currentPresPage);
       activePresentation = {
         title,
-        rawUrl,
+        rawUrl: effectiveRawUrl,
         ...spec
       };
 
@@ -2827,6 +3027,9 @@
           break;
 
         case 'PRESENTATION_HTML_ACTION': {
+          if (data.action && data.action.eventType === 'dom_snapshot') {
+            pendingStudentHtmlSnapshot = data.action;
+          }
           const stFrame = document.getElementById('student-pres-iframe');
           if (stFrame && stFrame.contentWindow && data.action) {
             stFrame.contentWindow.postMessage({
@@ -2836,6 +3039,10 @@
           }
           break;
         }
+
+        case 'LIVE_REACTION_SHOW':
+          spawnFloatingReaction(data.emoji || '❤️');
+          break;
 
         case 'PRESENTATION_STOP':
           hidePresentationOnStudent();
@@ -3255,6 +3462,67 @@
 
       container.appendChild(msgDiv);
       container.scrollTop = container.scrollHeight;
+    }
+
+    /* ==========================================================================
+       8. TIKTOK-STYLE FLOATING LIKE & LOVE REACTIONS (ALL SCREENS)
+       ========================================================================== */
+    let lastReactionTapAt = 0;
+
+    function studentTapLiveReaction(emoji) {
+      const now = Date.now();
+      if (now - lastReactionTapAt < 90) return; // gentle anti-flood guard while still allowing rapid tap-tap
+      lastReactionTapAt = now;
+
+      // Render immediately on student's own screen
+      spawnFloatingReaction(emoji);
+
+      // Send to Coach so Coach sees it AND broadcasts it to every other student's screen
+      if (coachConn && coachConn.open) {
+        coachConn.send({
+          type: 'LIVE_REACTION_TAP',
+          deviceId: myDeviceId,
+          emoji
+        });
+      }
+    }
+
+    function spawnFloatingReaction(emoji) {
+      const layer = document.getElementById('floating-reactions-layer');
+      if (!layer) return;
+
+      // Cap active floating particles on screen to keep animations silky smooth on mobile
+      if (layer.childElementCount > 45) {
+        layer.firstElementChild.remove();
+      }
+
+      const el = document.createElement('div');
+      el.className = 'floating-reaction';
+      el.textContent = emoji;
+
+      // Spawn near right side (like TikTok Live) with organic horizontal jitter
+      const rightOffset = 22 + Math.floor(Math.random() * 68);
+      const sway1 = (Math.random() * 44 - 22).toFixed(0) + 'px';
+      const sway2 = (Math.random() * 64 - 32).toFixed(0) + 'px';
+      const sway3 = (Math.random() * 56 - 28).toFixed(0) + 'px';
+      const sway4 = (Math.random() * 40 - 20).toFixed(0) + 'px';
+      const rot1 = (Math.random() * 26 - 13).toFixed(0) + 'deg';
+      const rot2 = (Math.random() * 26 - 13).toFixed(0) + 'deg';
+      const dur = (2.1 + Math.random() * 0.7).toFixed(2) + 's';
+
+      el.style.right = `${rightOffset}px`;
+      el.style.setProperty('--sway1', sway1);
+      el.style.setProperty('--sway2', sway2);
+      el.style.setProperty('--sway3', sway3);
+      el.style.setProperty('--sway4', sway4);
+      el.style.setProperty('--rot1', rot1);
+      el.style.setProperty('--rot2', rot2);
+      el.style.setProperty('--dur', dur);
+
+      layer.appendChild(el);
+      setTimeout(() => {
+        if (el.parentNode) el.remove();
+      }, 2900);
     }
   </script>
 </body>
