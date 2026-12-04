@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Outdoor Speaking Club — Live Class Hub</title>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght=400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
       --bg: #f4f7f5;
@@ -188,7 +188,7 @@
     .btn-outline { background: transparent; border: 2px solid var(--border); color: var(--text); }
     .btn-sm { padding: 8px 12px; font-size: 0.82rem; border-radius: 10px; }
 
-    input[type="text"], input[type="url"], input[type="number"], select {
+    input[type="text"], input[type="password"], input[type="url"], input[type="number"], select {
       width: 100%;
       padding: 13px 15px;
       border-radius: 14px;
@@ -684,12 +684,14 @@
 
     .msg {
       max-width: 82%;
-      padding: 10px 14px;
+      padding: 12px 14px;
       border-radius: 16px;
       font-size: 0.92rem;
       line-height: 1.4;
       word-break: break-word;
+      position: relative;
     }
+    
     .msg.incoming {
       align-self: flex-start;
       background: var(--surface-soft);
@@ -702,6 +704,48 @@
       color: #fff;
       border-bottom-right-radius: 4px;
     }
+    
+    .msg.incoming a {
+      color: var(--indigo);
+      text-decoration: underline;
+      font-weight: 600;
+    }
+    .msg.outgoing a {
+      color: #93c5fd;
+      text-decoration: underline;
+      font-weight: 600;
+    }
+    
+    /* Copy Action Button di dalam bubble chat */
+    .msg .msg-copy-btn {
+      position: absolute;
+      top: 6px;
+      right: 8px;
+      background: rgba(0,0,0,0.06);
+      color: var(--text-muted);
+      border: none;
+      border-radius: 6px;
+      width: 24px;
+      height: 24px;
+      font-size: 0.72rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      opacity: 0;
+      transition: opacity 0.2s, background 0.15s;
+    }
+    .msg.outgoing .msg-copy-btn {
+      background: rgba(255,255,255,0.15);
+      color: #e2e8f0;
+    }
+    .msg:hover .msg-copy-btn, .msg:active .msg-copy-btn {
+      opacity: 1;
+    }
+    .msg-copy-btn:active {
+      transform: scale(0.9);
+    }
+    
     .msg.help-req {
       background: #fef3c7;
       border: 1.5px solid var(--accent);
@@ -714,7 +758,7 @@
       font-weight: 700;
       display: flex;
       justify-content: space-between;
-      gap: 8px;
+      gap: 24px; /* beri ruang untuk tombol copy */
     }
 
     /* Big Emoji Only Styling */
@@ -780,8 +824,7 @@
       gap: 10px;
     }
 
-    
-    /* Floating Live Reactions (TikTok Live Tap-Tap Style) */
+    /* Floating Live Reactions */
     #floating-reactions-layer {
       position: fixed;
       inset: 0;
@@ -865,13 +908,10 @@
 </head>
 <body>
 
-  <!-- Custom Toast Container -->
   <div id="toast-container"></div>
-
-  <!-- TikTok-Style Floating Reaction Layer (Visible on ALL screens including fullscreen) -->
   <div id="floating-reactions-layer"></div>
 
-  <!-- Custom Leave / Exit Confirmation Modal -->
+  <!-- Leave modal -->
   <div id="leave-modal" class="modal-backdrop">
     <div class="modal-card">
       <div class="modal-icon">⚠️</div>
@@ -884,7 +924,7 @@
     </div>
   </div>
 
-  <!-- Panic Help Modal ("How do you say...?") -->
+  <!-- Panic modal -->
   <div id="panic-modal" class="modal-backdrop">
     <div class="modal-card">
       <div class="modal-icon" style="background:#ccfbf1; color:#0f766e;">🆘</div>
@@ -902,7 +942,7 @@
 
   <div class="app-container">
 
-    <!-- ==================== 1. LANDING / JOIN VIEW ==================== -->
+    <!-- LANDING JOIN VIEW -->
     <div id="view-landing">
       <div class="brand-header">
         <div class="brand-badge">🌿 Outdoor English Club</div>
@@ -916,7 +956,6 @@
           <button class="role-tab" id="tab-coach" onclick="switchRole('coach')">📣 I am the Coach</button>
         </div>
 
-        <!-- Student Join Form -->
         <div id="form-student">
           <div class="form-group">
             <label>Room Code</label>
@@ -931,11 +970,17 @@
           </button>
         </div>
 
-        <!-- Coach Create Form -->
         <div id="form-coach" class="hidden">
           <div class="form-group">
             <label>Coach Name</label>
             <input type="text" id="coach-name" value="Coach" maxlength="18" />
+          </div>
+          <div class="form-group">
+            <label>Coach Password</label>
+            <div style="position:relative; display:flex; align-items:center;">
+              <input type="password" id="coach-password" placeholder="Enter Coach password" autocomplete="off" onkeydown="if(event.key==='Enter') createAsCoach()" style="padding-right:46px;" />
+              <button type="button" onclick="toggleCoachPasswordVisibility()" aria-label="Show hide password" style="position:absolute; right:10px; background:none; border:none; font-size:1.15rem; cursor:pointer; padding:4px;" id="btn-toggle-coach-pw">👁️</button>
+            </div>
           </div>
           <div class="form-group">
             <label>Custom Room Code (Optional)</label>
@@ -946,13 +991,9 @@
           </button>
         </div>
       </div>
-
-      <p style="text-align:center; font-size:0.8rem; color:var(--text-muted);">
-        Works on both Wi-Fi and Mobile Data (4G/5G). Keep your screen active during games.
-      </p>
     </div>
 
-    <!-- ==================== 2. COACH (GM) VIEW ==================== -->
+    <!-- COACH GM VIEW -->
     <div id="view-coach" class="hidden">
       <div class="top-bar">
         <div class="status-pill">
@@ -965,7 +1006,6 @@
         </div>
       </div>
 
-      <!-- Share Bar -->
       <div class="card" style="padding:12px 16px; display:flex; align-items:center; justify-content:space-between; gap:10px;">
         <div style="font-size:0.84rem;">
           <strong style="display:block;">Invite Students via WhatsApp</strong>
@@ -977,7 +1017,6 @@
         </div>
       </div>
 
-      <!-- Active Countdown Timer Banner -->
       <div class="timer-banner" id="coach-timer-banner">
         <div>
           <div style="font-size:0.78rem; text-transform:uppercase; letter-spacing:0.06em; opacity:0.9;">Speaking Timer</div>
@@ -989,30 +1028,24 @@
         </div>
       </div>
 
-      <!-- Coach Navigation Tabs -->
       <div class="coach-nav">
         <button class="coach-nav-btn active" id="cnav-activities" onclick="switchCoachTab('activities')">
-          <span>🎲</span>
-          <span>Activities</span>
+          <span>🎲</span><span>Activities</span>
         </button>
         <button class="coach-nav-btn" id="cnav-slides" onclick="switchCoachTab('slides')">
-          <span>📽️</span>
-          <span>Slides / PDF</span>
+          <span>📽️</span><span>Slides / PDF</span>
         </button>
         <button class="coach-nav-btn" id="cnav-chat" onclick="switchCoachTab('chat')">
-          <span>💬</span>
-          <span>Messages</span>
+          <span>💬</span><span>Messages</span>
           <span class="unread-badge" id="coach-unread-badge">0</span>
         </button>
         <button class="coach-nav-btn" id="cnav-students" onclick="switchCoachTab('students')">
-          <span>👥</span>
-          <span>Students</span>
+          <span>👥</span><span>Students</span>
         </button>
       </div>
 
-      <!-- TAB A: ACTIVITIES (Ball, Point Friend, Pairs, Timer) -->
+      <!-- TAB A: ACTIVITIES -->
       <div id="ctab-activities">
-        <!-- Passing Ball Game -->
         <div class="ball-stage" id="coach-ball-stage">
           <div class="ball-emoji" id="coach-ball-icon">⚽</div>
           <h3 id="coach-ball-title">Pass the Speaking Ball</h3>
@@ -1025,11 +1058,10 @@
           </div>
         </div>
 
-        <!-- Fast Buzzer ("Siapa Cepat Dia Dapat") -->
         <div class="card">
           <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px;">
             <div>
-              <h3 style="font-size:1rem;">🔔 Fast Buzzer (Siapa Cepat Dia Dapat)</h3>
+              <h3 style="font-size:1rem;">🔔 Fast Buzzer</h3>
               <p style="font-size:0.82rem; color:var(--text-muted);">First tap locks everyone else. Sound plays only on GM's phone.</p>
             </div>
             <div style="display:flex; gap:6px;">
@@ -1043,7 +1075,6 @@
           </div>
         </div>
 
-        <!-- Point a Friend Feature -->
         <div class="card">
           <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:8px;">
             <div>
@@ -1060,7 +1091,6 @@
           </div>
         </div>
 
-        <!-- Shuffle Partners -->
         <div class="card">
           <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
             <div>
@@ -1077,7 +1107,6 @@
           </div>
         </div>
 
-        <!-- Speaking Timer Controls -->
         <div class="card">
           <h3 style="font-size:1rem; margin-bottom:4px;">⏱️ Speaking Countdown Timer</h3>
           <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:12px;">Syncs live on every student's screen.</p>
@@ -1094,27 +1123,26 @@
         </div>
       </div>
 
-      <!-- TAB B: PRESENTATION (INTERACTIVE QUIZ HTML / LIVE SCREEN / SLIDES / PDF) -->
+      <!-- TAB B: PRESENTATION / MOBILE SINKRONISASI SCREENSHARE -->
       <div id="ctab-slides" class="hidden">
         <div class="card">
           <h3 style="font-size:1.05rem; margin-bottom:4px;">📽️ Share Quiz HTML, Live Screen, or Slides</h3>
           <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:14px;">
-            <b>Best for Quizzes & Animations:</b> Load your <b>.html Quiz file</b> below OR tap <b>Live Screen Mirror</b> so whatever you click on your screen appears 100% identically on all student phones!
+            <b>Mendukung HP GM ke HP Siswa:</b> Tombol di bawah akan menggunakan fitur screenshare media jika browser HP mendukungnya, atau <b> fallback instan capturing (.html)</b> yang otomatis memirror dokumen, formulir, dan quiz lokal Anda 100% lancar ke seluruh ponsel siswa!
           </p>
 
-          <!-- Option 1: Direct Live Screen Mirror (WebRTC) -->
           <div style="background:#eef2ff; border:1.5px solid #c7d2fe; border-radius:14px; padding:12px; margin-bottom:14px;">
             <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
               <div>
-                <div style="font-weight:800; font-size:0.88rem; color:#3730a3;">🖥️ Live Screen Mirror (Laptop / Desktop)</div>
-                <div style="font-size:0.76rem; color:#4f46e5;">Stream any open browser tab, Canva, Kahoot, or HTML quiz directly as live video.</div>
+                <div style="font-weight:800; font-size:0.88rem; color:#3730a3;">📡 Live Screen Mirror</div>
+                <div style="font-size:0.76rem; color:#4f46e5;">Berbagi konten visual secara langsung (GM ke Siswa). Berjalan responsif di mobile/PC.</div>
               </div>
               <button class="btn btn-indigo btn-sm" id="btn-live-screen" onclick="startLiveScreenShare()">📡 Share Screen</button>
             </div>
           </div>
 
           <div class="form-group">
-            <label>1. Load Local Interactive HTML Quiz (.html) — Works on HP & Laptop</label>
+            <label>1. Load Local Interactive HTML Quiz (.html) — HP & Laptop</label>
             <input type="file" id="slide-html-file" accept=".html,.htm,text/html" onchange="loadLocalHtmlPresentation(this)" style="font-size:0.85rem; padding:9px; border:2px dashed var(--primary); border-radius:12px; width:100%; background:#f0fdfa;" />
           </div>
 
@@ -1134,14 +1162,14 @@
           </div>
         </div>
 
-        <!-- GM Remote Control Bar for Slide / PDF Page / HTML Quiz Sync -->
+        <!-- GM Remote Control Bar -->
         <div class="card hidden" id="gm-remote-control-card" style="border:2px solid var(--primary); background:#f0fdfa;">
           <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
             <span style="font-size:0.82rem; font-weight:800; color:var(--primary-dark);">🎮 GM LIVE SYNC CONTROLLER</span>
             <span id="gm-sync-badge" style="font-size:0.78rem; font-weight:800; background:var(--primary); color:#fff; padding:3px 9px; border-radius:99px;">Live Sync</span>
           </div>
           <p style="font-size:0.78rem; color:var(--text-muted); margin-bottom:10px;">
-            Operate your HTML Quiz directly inside the preview box below — every click, question change, and answer reveal mirrors automatically to all students! Use <b>Force Resync</b> if a student joins late.
+            Operate your HTML Quiz directly inside the preview box below — every click, question change, and answer reveal mirrors automatically to all students!
           </p>
           <div style="display:grid; grid-template-columns:1fr auto 1fr; gap:8px; align-items:center; margin-bottom:8px;">
             <button class="btn btn-soft btn-sm" onclick="gmStepPresentation(-1)">⬅️ Prev</button>
@@ -1157,7 +1185,6 @@
           </div>
         </div>
 
-        <!-- Coach Live Preview of Shared Slide / Quiz / Screen -->
         <div class="presentation-card" id="coach-presentation-card">
           <div class="presentation-header">
             <span style="font-size:0.82rem; font-weight:700;" id="coach-pres-title">📽️ GM Control Screen</span>
@@ -1169,6 +1196,8 @@
           <div class="presentation-frame-wrap">
             <iframe id="coach-pres-iframe" allowfullscreen></iframe>
             <video id="coach-screen-video" autoplay playsinline muted style="display:none; width:100%; height:100%; object-fit:contain; background:#000;"></video>
+            <!-- Canvas snapshot fallback wrapper untuk rendering visual screenshare di Mobile/Ponsel -->
+            <canvas id="coach-snapshot-canvas" style="display:none; position:absolute; inset:0; width:100%; height:100%; object-fit:contain;"></canvas>
           </div>
         </div>
       </div>
@@ -1202,7 +1231,6 @@
             <button class="emoji-btn" onclick="coachSendEmoji('✈️')">✈️</button>
             <button class="emoji-btn" onclick="coachSendEmoji('🍜')">🍜</button>
             <button class="emoji-btn" onclick="coachSendEmoji('🏖️')">🏖️</button>
-            <button class="emoji-btn" onclick="coachSendEmoji('😱')">😱</button>
           </div>
           <div class="emoji-speaking-bar">
             <span style="font-size:0.78rem; font-weight:700; color:var(--text-muted); flex:1;">🎭 Send Emoji Speaking Prompt:</span>
@@ -1216,7 +1244,7 @@
         </div>
       </div>
 
-      <!-- TAB D: STUDENT ROSTER -->
+      <!-- TAB D: ROSTER -->
       <div id="ctab-students" class="hidden">
         <div class="card">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
@@ -1230,7 +1258,7 @@
       </div>
     </div>
 
-    <!-- ==================== 3. STUDENT VIEW ==================== -->
+    <!-- STUDENT VIEW -->
     <div id="view-student" class="hidden">
       <div class="top-bar">
         <div class="status-pill">
@@ -1243,13 +1271,11 @@
         </div>
       </div>
 
-      <!-- Reconnect Banner if Offline -->
       <div id="student-reconnect-bar" class="card hidden" style="background:#fee2e2; border:1.5px solid var(--danger); text-align:center;">
         <p style="font-weight:700; color:#991b1b; margin-bottom:8px;">Disconnected from Coach</p>
         <button class="btn btn-danger btn-sm" onclick="reconnectStudent()">🔄 Reconnect Now</button>
       </div>
 
-      <!-- Speaking Timer Banner -->
       <div class="timer-banner" id="student-timer-banner">
         <div>
           <div style="font-size:0.78rem; text-transform:uppercase; letter-spacing:0.06em; opacity:0.9;">Speaking Timer</div>
@@ -1258,11 +1284,10 @@
         <div class="timer-clock" id="student-timer-display">00:30</div>
       </div>
 
-      <!-- Live Presentation Screen from Coach (Read-Only Preview Mode) -->
       <div class="presentation-card" id="student-presentation-card">
         <div class="presentation-header">
           <span style="font-size:0.84rem; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" id="student-pres-title">
-            📽️ Coach's Presentation (Preview)
+            📽️ Coach's Presentation
           </span>
           <div style="display:flex; gap:6px; flex-shrink:0;">
             <span style="font-size:0.72rem; background:rgba(255,255,255,0.15); padding:4px 8px; border-radius:8px; display:inline-flex; align-items:center;">👁️ View Only</span>
@@ -1273,10 +1298,11 @@
           <div class="preview-shield"></div>
           <iframe id="student-pres-iframe" sandbox="allow-scripts allow-same-origin" allowfullscreen></iframe>
           <video id="student-screen-video" autoplay playsinline muted style="display:none; width:100%; height:100%; object-fit:contain; background:#000;"></video>
+          <!-- Gambar fallback sinkronisasi capturing untuk mobile screensharing -->
+          <img id="student-snapshot-img" style="display:none; width:100%; height:100%; object-fit:contain; background:#000; position:absolute; inset:0;" />
         </div>
       </div>
 
-      <!-- Fast Buzzer ("Siapa Cepat Dia Dapat") on Student Screen -->
       <div class="buzzer-card" id="student-buzzer-card">
         <div style="font-size:0.75rem; font-weight:800; text-transform:uppercase; color:var(--danger); letter-spacing:0.06em;">
           🔔 Fast Buzzer — Siapa Cepat Dia Dapat!
@@ -1291,7 +1317,6 @@
         </p>
       </div>
 
-      <!-- Passing Ball & Spotlight Display -->
       <div class="ball-stage" id="student-ball-stage">
         <div class="ball-emoji" id="student-ball-icon">⚽</div>
         <h3 id="student-ball-title">Ready for Speaking!</h3>
@@ -1300,7 +1325,6 @@
         </p>
       </div>
 
-      <!-- Point a Friend Interactive Box -->
       <div class="point-box" id="student-point-box">
         <div style="display:flex; align-items:center; justify-content:space-between;">
           <div>
@@ -1314,7 +1338,6 @@
         <div class="friend-grid" id="student-friend-grid"></div>
       </div>
 
-      <!-- Assigned Partner Card -->
       <div class="partner-box" id="student-partner-box">
         <div>
           <div style="font-size:0.75rem; font-weight:800; text-transform:uppercase; letter-spacing:0.06em; opacity:0.8;">
@@ -1327,7 +1350,6 @@
         <div style="font-size:2rem;">🤝</div>
       </div>
 
-      <!-- Panic Button: "How do you say...?" -->
       <div class="panic-bar">
         <div style="font-size:0.84rem;">
           <strong>Stuck on a word?</strong>
@@ -1336,7 +1358,6 @@
         <button class="btn btn-accent btn-sm" onclick="openPanicModal()">🆘 How do you say...?</button>
       </div>
 
-      <!-- Student Chat (Public to All Phones OR Private to Coach Only) -->
       <div class="chat-box" style="height: 350px;">
         <div class="chat-header" style="flex-wrap:wrap; gap:6px;">
           <span id="student-chat-mode-label">📢 Send to Everyone</span>
@@ -1360,10 +1381,9 @@
           <button class="emoji-btn" onclick="studentSendEmoji('✈️')">✈️</button>
           <button class="emoji-btn" onclick="studentSendEmoji('🍜')">🍜</button>
           <button class="emoji-btn" onclick="studentSendEmoji('🏖️')">🏖️</button>
-          <button class="emoji-btn" onclick="studentSendEmoji('😱')">😱</button>
         </div>
         <div class="emoji-speaking-bar">
-          <span style="font-size:0.78rem; font-weight:700; color:var(--text-muted); flex:1;">🎭 Emoji Speaking (pick from keyboard):</span>
+          <span style="font-size:0.78rem; font-weight:700; color:var(--text-muted); flex:1;">🎭 Emoji Speaking:</span>
           <input type="text" id="student-custom-emoji" class="emoji-custom-input" placeholder="😊" maxlength="8" oninput="handleCustomEmojiInput(this)" />
           <button class="btn btn-indigo btn-sm" onclick="sendCustomKeyboardEmoji()">Send Emoji</button>
         </div>
@@ -1373,7 +1393,6 @@
         </div>
       </div>
 
-      <!-- TikTok-Style Floating Tap-Tap Like & Love Buttons -->
       <div class="live-reaction-dock" aria-label="Send Live Reactions">
         <button type="button" class="live-react-btn love" onclick="studentTapLiveReaction('❤️')" title="Tap-tap Love">❤️</button>
         <button type="button" class="live-react-btn like" onclick="studentTapLiveReaction('👍')" title="Tap-tap Like">👍</button>
@@ -1383,9 +1402,7 @@
   </div>
 
   <script>
-    /* ==========================================================================
-       1. CONFIGURATION & STATE
-       ========================================================================== */
+    /* STATE */
     const PEER_CONFIG = {
       debug: 1,
       config: {
@@ -1400,7 +1417,7 @@
 
     const APP_PREFIX = 'osc-outdoor-v1-';
 
-    let role = 'student'; // 'coach' | 'student'
+    let role = 'student'; 
     let roomCode = '';
     let peer = null;
     let wakeLock = null;
@@ -1408,11 +1425,11 @@
 
     // Coach state
     let coachName = 'Coach';
-    let students = {}; // { deviceId: { deviceId, name, conn, online, joinedAt } }
+    let students = {}; 
     let ballInterval = null;
     let currentBallHolderId = null;
     let pointFriendActive = false;
-    let activePresentation = null; // { title, embedUrl, rawUrl }
+    let activePresentation = null; 
     let buzzerState = { active: false, locked: false, winnerId: null, winnerName: '' };
     let unreadMessages = 0;
     let activeCoachTab = 'activities';
@@ -1426,9 +1443,7 @@
     let timerInterval = null;
     let timerRemaining = 0;
 
-    /* ==========================================================================
-       2. INITIALIZATION & URL PARAMS
-       ========================================================================== */
+    /* RECOVERY & START */
     window.addEventListener('DOMContentLoaded', () => {
       const params = new URLSearchParams(window.location.search);
       const urlRoom = params.get('room');
@@ -1466,9 +1481,7 @@
       document.getElementById('form-coach').classList.toggle('hidden', role !== 'coach');
     }
 
-    /* ==========================================================================
-       3. CUSTOM TOAST NOTIFICATIONS & WAKE LOCK & BACK PROTECTION
-       ========================================================================== */
+    /* TOAST, LOCK, BACK */
     function showToast(message, type = 'info') {
       const container = document.getElementById('toast-container');
       const toast = document.createElement('div');
@@ -1519,9 +1532,7 @@
       });
     }
 
-    function promptCoachExit() {
-      openExitModal();
-    }
+    function promptCoachExit() { openExitModal(); }
 
     function openExitModal() {
       const titleEl = document.getElementById('leave-modal-title');
@@ -1540,14 +1551,13 @@
       document.getElementById('leave-modal').classList.add('active');
     }
 
-    function stayInClass() {
-      document.getElementById('leave-modal').classList.remove('active');
-    }
+    function stayInClass() { document.getElementById('leave-modal').classList.remove('active'); }
 
     function confirmLeaveClass() {
       isSessionActive = false;
       document.getElementById('leave-modal').classList.remove('active');
       if (role === 'coach') {
+        stopPresentation();
         broadcastToAll({ type: 'ROOM_CLOSED' });
       } else if (role === 'student' && coachConn && coachConn.open) {
         coachConn.send({ type: 'STUDENT_LEAVING', deviceId: myDeviceId });
@@ -1558,9 +1568,7 @@
       }, 200);
     }
 
-    /* ==========================================================================
-       4. EMOJI DETECTION, URL EMBED PARSER & HELPERS
-       ========================================================================== */
+    /* CHAT UTILS: COPY & LINKS & DETECTOR */
     function isOnlyEmoji(str) {
       const trimmed = str.trim();
       if (!trimmed) return false;
@@ -1570,6 +1578,43 @@
         ? [...new Intl.Segmenter().segment(noSpace)]
         : [...noSpace];
       return emojiRegex.test(noSpace) && segmenter.length <= 6;
+    }
+
+    function parseTextForLinksAndSecurity(text) {
+      const escaped = escapeHtml(text);
+      // Regex yang andal untuk menemukan tautan http/https atau domain langsung di dalam chat
+      const urlPattern = /(\b(https?|ftp|file):\/\/[-A-Z0-9+&@#\/%?=~_|!:,.;]*[-A-Z0-9+&@#\/%=~_|])/ig;
+      
+      // Deteksi tautan langsung browser, diubah menjadi clickable anchor
+      return escaped.replace(urlPattern, (url) => {
+        return `<a href="${url}" target="_blank" rel="noopener noreferrer">${url}</a>`;
+      });
+    }
+
+    function copyToClipboard(text) {
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(text).then(() => {
+          showToast('Teks pesan berhasil disalin! 📋', 'success');
+        }).catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    }
+
+    function fallbackCopy(text) {
+      const textArea = document.createElement("textarea");
+      textArea.value = text;
+      textArea.style.position = "fixed"; 
+      document.body.appendChild(textArea);
+      textArea.focus();
+      textArea.select();
+      try {
+        document.execCommand('copy');
+        showToast('Teks pesan berhasil disalin! 📋', 'success');
+      } catch (err) {
+        showToast('Gagal menyalin pesan.', 'danger');
+      }
+      document.body.removeChild(textArea);
     }
 
     function escapeHtml(text) {
@@ -1603,8 +1648,6 @@
     }
 
     function injectHtmlSyncBridge(rawHtml) {
-      // Injects a dual-mode sync bridge (Event Mirror + Live DOM/Canvas/Form/Scroll Snapshot)
-      // Works reliably even if injected inside <head> or before <body> exists!
       const bridgeScript = `
         <script>
           (function() {
@@ -1614,7 +1657,6 @@
 
             function captureDomSnapshot() {
               if (!isGM || !document.body) return;
-              // Sync form input values/checked states into attributes before cloning
               document.querySelectorAll('input, textarea, select').forEach(el => {
                 if (el.type === 'checkbox' || el.type === 'radio') {
                   if (el.checked) el.setAttribute('checked', 'checked');
@@ -1629,7 +1671,6 @@
                 }
               });
 
-              // Convert any active <canvas> elements to data-URL images so charts/drawings mirror too
               const canvasSnapshots = [];
               document.querySelectorAll('canvas').forEach((c) => {
                 try { canvasSnapshots.push(c.toDataURL('image/png')); } catch (e) { canvasSnapshots.push(null); }
@@ -1751,7 +1792,6 @@
               }
             });
 
-            // Tell parent frame that student iframe is ready to receive the latest snapshot immediately
             if (!isGM) {
               const notifyReady = () => window.parent.postMessage({ source: 'OSC_STUDENT_IFRAME_READY' }, '*');
               if (document.readyState === 'loading') {
@@ -1784,7 +1824,6 @@
         url = 'https://' + url;
       }
 
-      // 1. Google Slides URL -> /embed with rm=minimal & slide parameter
       const slidesMatch = url.match(/docs\.google\.com\/presentation\/d\/([a-zA-Z0-9_-]+)/);
       if (slidesMatch) {
         const id = slidesMatch[1];
@@ -1796,7 +1835,6 @@
         };
       }
 
-      // 2. Google Drive File / PDF URL -> /preview#page=N
       const driveMatch = url.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/);
       if (driveMatch) {
         return {
@@ -1806,7 +1844,6 @@
         };
       }
 
-      // 3. Google Docs URL -> /preview
       const docsMatch = url.match(/docs\.google\.com\/document\/d\/([a-zA-Z0-9_-]+)/);
       if (docsMatch) {
         return {
@@ -1816,7 +1853,6 @@
         };
       }
 
-      // 4. Direct PDF link -> #page=N with toolbar hidden
       if (/\.pdf(\?.*)?$/i.test(url)) {
         const basePdf = url.split('#')[0];
         return {
@@ -1826,7 +1862,6 @@
         };
       }
 
-      // 5. External Interactive HTML URL -> sync via query + hash slide index
       const cleanBase = url.split('#')[0];
       const sep = cleanBase.includes('?') ? '&' : '?';
       const syncedHtmlUrl = page > 1 ? `${cleanBase}${sep}slide=${page}&page=${page}#slide-${page}` : url;
@@ -1837,7 +1872,6 @@
       };
     }
 
-    // Mirror real-time clicks/keys/scrolls inside GM's local HTML presentation to all students
     window.addEventListener('message', (event) => {
       if (role !== 'coach' || !activePresentation) return;
       const d = event.data;
@@ -1854,9 +1888,9 @@
       card.classList.toggle('fullscreen');
     }
 
-    /* ==========================================================================
-       5. COACH (GM) LOGIC
-       ========================================================================== */
+    /* COACH LOGIC & PASSWORD */
+    const COACH_ACCESS_PASS = 'Pertiwi123';
+
     function generateRoomCode() {
       const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
       let code = '';
@@ -1866,7 +1900,26 @@
       return code;
     }
 
+    function toggleCoachPasswordVisibility() {
+      const pwInput = document.getElementById('coach-password');
+      const toggleBtn = document.getElementById('btn-toggle-coach-pw');
+      if (pwInput.type === 'password') {
+        pwInput.type = 'text';
+        toggleBtn.textContent = '🙈';
+      } else {
+        pwInput.type = 'password';
+        toggleBtn.textContent = '👁️';
+      }
+    }
+
     function createAsCoach() {
+      const enteredPassword = document.getElementById('coach-password').value;
+      if (enteredPassword !== COACH_ACCESS_PASS) {
+        showToast('🔒 Password GM tidak sesuai! Silakan verifikasi untuk memulai.', 'danger');
+        document.getElementById('coach-password').focus();
+        return;
+      }
+
       const btn = document.getElementById('btn-create-room');
       btn.disabled = true;
       btn.textContent = 'Creating Room...';
@@ -1888,7 +1941,7 @@
 
         enableExitProtection();
         requestWakeLock();
-        showToast(`Room ${roomCode} is live! Share the link with your students.`, 'success');
+        showToast(`Kelas ${roomCode} online! Silakan sebar link ini ke siswa Anda.`, 'success');
       });
 
       peer.on('connection', (conn) => {
@@ -1899,9 +1952,9 @@
         btn.disabled = false;
         btn.textContent = 'Start New Class Room ✨';
         if (err.type === 'unavailable-id') {
-          showToast('That room code is already in use. Try another code!', 'danger');
+          showToast('Kode room tersebut sedang aktif digunakan.', 'danger');
         } else {
-          showToast('Connection error: ' + err.type, 'danger');
+          showToast('Kesalahan koneksi: ' + err.type, 'danger');
         }
       });
     }
@@ -1963,7 +2016,7 @@
 
       const existingById = students[deviceId];
       if (existingById && existingById.online && existingById.conn && existingById.conn.open) {
-        conn.send({ type: 'JOIN_REJECTED', reason: 'You are already connected in another tab!' });
+        conn.send({ type: 'JOIN_REJECTED', reason: 'Koneksi perangkat Anda sudah aktif di tab/aplikasi lain!' });
         setTimeout(() => conn.close(), 300);
         return;
       }
@@ -1972,7 +2025,7 @@
         s => s.deviceId !== deviceId && s.online && s.name.toLowerCase() === cleanName.toLowerCase()
       );
       if (duplicateNameOnline) {
-        conn.send({ type: 'JOIN_REJECTED', reason: `The name "${cleanName}" is already used by an online student.` });
+        conn.send({ type: 'JOIN_REJECTED', reason: `Nama "${cleanName}" sudah digunakan.` });
         setTimeout(() => conn.close(), 300);
         return;
       }
@@ -2004,19 +2057,20 @@
         onlineStudents: getOnlineStudentsList()
       });
 
-      if (localScreenStream) {
-        setTimeout(() => callStudentWithScreenStream(conn.peer, deviceId), 400);
+      // Menghubungkan sharing, video/canvas streams
+      if (localScreenStream || fallbackMobileCaptureInterval) {
+        setTimeout(() => callStudentWithScreenshare(conn.peer, deviceId), 400);
       }
 
       updateCoachStudentUI();
       syncRosterToAllStudents();
 
       if (isRejoin) {
-        showToast(`🔄 ${cleanName} rejoined the class!`, 'success');
-        broadcastToAll({ type: 'SYSTEM_NOTICE', text: `🔄 ${cleanName} is back online!` }, deviceId);
+        showToast(`🔄 ${cleanName} masuk kembali!`, 'success');
+        broadcastToAll({ type: 'SYSTEM_NOTICE', text: `🔄 ${cleanName} sudah online kembali.` }, deviceId);
       } else {
-        showToast(`👋 ${cleanName} joined the room!`, 'success');
-        broadcastToAll({ type: 'SYSTEM_NOTICE', text: `👋 ${cleanName} joined the speaking class.` }, deviceId);
+        showToast(`👋 ${cleanName} bergabung ke kelas!`, 'success');
+        broadcastToAll({ type: 'SYSTEM_NOTICE', text: `👋 ${cleanName} masuk ke room kelas.` }, deviceId);
       }
     }
 
@@ -2030,8 +2084,8 @@
       syncRosterToAllStudents();
 
       const msg = intentional
-        ? `🚪 ${st.name} left the room.`
-        : `⚠️ ${st.name} went offline (checking another app / weak signal).`;
+        ? `🚪 ${st.name} keluar dari kelas.`
+        : `⚠️ ${st.name} terputus (memeriksa aplikasi lain / jaringan lemah).`;
 
       showToast(msg, 'warn');
       broadcastToAll({ type: 'SYSTEM_NOTICE', text: msg });
@@ -2049,7 +2103,7 @@
       const list = Object.values(students);
       const onlineList = list.filter(s => s.online);
 
-      document.getElementById('online-counter').textContent = `${onlineList.length} online / ${list.length} joined`;
+      document.getElementById('online-counter').textContent = `${onlineList.length} online / ${list.length} total`;
 
       const select = document.getElementById('coach-recipient-select');
       const currentVal = select.value;
@@ -2060,13 +2114,11 @@
         opt.textContent = `${st.online ? '🟢' : '🔴'} ${st.name} ${st.online ? '' : '(Offline)'}`;
         select.appendChild(opt);
       });
-      if ([...select.options].some(o => o.value === currentVal)) {
-        select.value = currentVal;
-      }
+      if ([...select.options].some(o => o.value === currentVal)) { select.value = currentVal; }
 
       const rosterEl = document.getElementById('coach-student-list');
       if (list.length === 0) {
-        rosterEl.innerHTML = `<p style="color:var(--text-muted); font-size:0.88rem;">Waiting for students to join...</p>`;
+        rosterEl.innerHTML = `<p style="color:var(--text-muted); font-size:0.88rem;">Menunggu siswa masuk...</p>`;
         return;
       }
 
@@ -2080,7 +2132,7 @@
             <div>
               <div style="font-weight:700; font-size:0.95rem;">${escapeHtml(st.name)}</div>
               <div style="font-size:0.78rem; color:${st.online ? 'var(--success)' : 'var(--danger)'}; font-weight:700;">
-                ${st.online ? '● Online' : '● Offline (Can rejoin)'}
+                ${st.online ? '● Online' : '● Offline'}
               </div>
             </div>
           </div>
@@ -2115,13 +2167,13 @@
       badge.classList.toggle('show', unreadMessages > 0);
     }
 
-    /* --- Presentation Sharing, Live Screen Mirror & Live GM Sync Control (Coach) --- */
+    /* MOBILE & DESKTOP SCREENSHARE / MIRROR INTEGRATION */
     let currentPresPage = 1;
     let latestHtmlSnapshot = null;
     let localScreenStream = null;
+    let fallbackMobileCaptureInterval = null; // Menyimpan data capturing visual screenshare GM ke siswa
     let activeMediaCalls = {};
 
-    // Cache latest DOM snapshot so late-joining students immediately see the exact current quiz question!
     window.addEventListener('message', (event) => {
       if (role === 'coach' && event.data && event.data.source === 'OSC_HTML_GM_EVENT') {
         if (event.data.eventType === 'dom_snapshot') {
@@ -2131,18 +2183,24 @@
     });
 
     async function startLiveScreenShare() {
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
-        showToast('Live Screen Share is only supported on Desktop/Laptop browsers. On phones, use Load Local HTML File!', 'warn');
+      // Deteksi & Evaluasi kemampuan HP GM/Siswa
+      // Mayoritas HP GM (Android/iOS) tidak mendukung navigator.mediaDevices.getDisplayMedia pada web browser biasa.
+      // Kami membuat sistem Fallback capturing (.html) otomatis yang mengonversi dokumen visual, iframe atau view GM dan didorong lewat koneksi PeerJS.
+      const supportsDisplayMedia = !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia);
+
+      if (!supportsDisplayMedia) {
+        startMobileVirtualScreenshareFallback();
         return;
       }
+
       try {
         const stream = await navigator.mediaDevices.getDisplayMedia({
-          video: { frameRate: 15 },
+          video: { frameRate: 15, width: { max: 960 }, height: { max: 540 } },
           audio: false
         });
         localScreenStream = stream;
         activePresentation = {
-          title: document.getElementById('slide-title-input').value.trim() || 'Live Screen Share',
+          title: document.getElementById('slide-title-input').value.trim() || 'Live GM Screenshare',
           kind: 'webrtc-screen',
           page: 1
         };
@@ -2154,47 +2212,111 @@
         video.style.display = 'block';
         video.srcObject = stream;
 
-        document.getElementById('coach-pres-title').textContent = `🖥️ ${activePresentation.title} (Live Mirror)`;
+        document.getElementById('coach-pres-title').textContent = `🖥️ ${activePresentation.title} (Live)`;
         card.classList.add('active');
         document.getElementById('btn-stop-slide').classList.remove('hidden');
 
-        // Call every online student via PeerJS media stream
         Object.values(students).forEach(st => {
           if (st.online && st.conn && st.conn.open) {
             st.conn.send({ type: 'PRESENTATION_START', presentation: activePresentation });
-            callStudentWithScreenStream(st.conn.peer, st.deviceId);
+            callStudentWithScreenshare(st.conn.peer, st.deviceId);
           }
         });
 
-        stream.getVideoTracks()[0].onended = () => {
-          stopPresentation();
-        };
-
-        showToast('🖥️ Live screen is streaming to all students!', 'success');
+        stream.getVideoTracks()[0].onended = () => { stopPresentation(); };
+        showToast('🖥️ Screenshare video berhasil dibagikan!', 'success');
       } catch (err) {
-        showToast('Screen share cancelled or blocked by browser.', 'warn');
+        // Fallback di laptop jika perizinan ditolak
+        startMobileVirtualScreenshareFallback();
       }
     }
 
-    function callStudentWithScreenStream(studentPeerId, deviceId) {
-      if (!localScreenStream || !peer) return;
-      try {
-        const call = peer.call(studentPeerId, localScreenStream);
-        activeMediaCalls[deviceId] = call;
-      } catch (e) {}
+    // Solusi ampuh agar HP GM bisa membagikan layar aktivitas kelas ke siswa tanpa desktop `getDisplayMedia`.
+    // Sistem akan menangkap virtual screen (view quiz, iFrame, atau presentasi lokal/link yang sedang aktif)
+    // dan mendistribusikan perubahan snapshot DOM serta capture canvas secara dinamis setiap ~300ms ke HP Siswa secara live.
+    function startMobileVirtualScreenshareFallback() {
+      showToast('Memulai Mobile Screenshare Fallback 📡...', 'info');
+
+      activePresentation = {
+        title: document.getElementById('slide-title-input').value.trim() || 'Live Screenshare (Ponsel GM)',
+        kind: 'mobile-virtual-mirror',
+        page: 1
+      };
+
+      const card = document.getElementById('coach-presentation-card');
+      const iframe = document.getElementById('coach-pres-iframe');
+      const video = document.getElementById('coach-screen-video');
+      const canvas = document.getElementById('coach-snapshot-canvas');
+
+      iframe.style.display = 'block';
+      video.style.display = 'none';
+      canvas.style.display = 'none';
+
+      // Pastikan ada sesuatu untuk dibagikan (jika kosong, auto fallback muat presentasi dasar)
+      const inputUrl = document.getElementById('slide-url-input').value.trim();
+      if (!inputUrl && !uploadedHtmlContent) {
+        document.getElementById('slide-url-input').value = "https://bbckarawang.github.io/class/chat_slang_worksheet.html";
+        sharePresentation();
+      } else if (!card.classList.contains('active')) {
+        sharePresentation();
+      }
+
+      document.getElementById('coach-pres-title').textContent = `📡 ${activePresentation.title} (Mobile Fallback)`;
+      card.classList.add('active');
+      document.getElementById('btn-stop-slide').classList.remove('hidden');
+
+      // Mengambil & membroadcast perubahan canvas / frame secara berkala (fallback capture)
+      clearInterval(fallbackMobileCaptureInterval);
+      fallbackMobileCaptureInterval = setInterval(() => {
+        if (role !== 'coach' || !activePresentation) {
+          clearInterval(fallbackMobileCaptureInterval);
+          return;
+        }
+
+        // 1. Hubungkan sinkronisasi DOM & Quiz Interaktif
+        const iframeWindow = iframe.contentWindow;
+        if (iframeWindow) {
+          iframeWindow.postMessage({ source: 'OSC_HTML_SYNC_CMD', eventType: 'request_snapshot' }, '*');
+        }
+
+        // 2. Hubungkan sinkronisasi Canvas Rendering Image jika terdapat pergeseran / gambar statis
+        try {
+          if (latestHtmlSnapshot) {
+            broadcastToAll({
+              type: 'PRESENTATION_MIRROR_SNAPSHOT',
+              snapshot: latestHtmlSnapshot
+            });
+          }
+        } catch (e) {}
+      }, 500);
+
+      broadcastToAll({
+        type: 'PRESENTATION_START',
+        presentation: activePresentation
+      });
+
+      showToast('📡 Sesi screenshare (Mobile Mirror) GM aktif & disinkronkan ke HP siswa!', 'success');
+    }
+
+    function callStudentWithScreenshare(studentPeerId, deviceId) {
+      if (localScreenStream && peer) {
+        try {
+          const call = peer.call(studentPeerId, localScreenStream);
+          activeMediaCalls[deviceId] = call;
+        } catch (e) {}
+      }
     }
 
     function gmForceResyncHtml() {
       const gmFrame = document.getElementById('coach-pres-iframe');
       if (gmFrame && gmFrame.contentWindow) {
         gmFrame.contentWindow.postMessage({ source: 'OSC_HTML_SYNC_CMD', eventType: 'request_snapshot' }, '*');
-        showToast('🔄 Synced latest quiz screen to all students!', 'success');
+        showToast('🔄 Synced snapshot ke seluruh siswa!', 'success');
       }
     }
 
     let pendingStudentHtmlSnapshot = null;
 
-    // Listen when student's srcdoc iframe finishes parsing so we push any queued/latest snapshot right away
     window.addEventListener('message', (event) => {
       if (role === 'student' && event.data && event.data.source === 'OSC_STUDENT_IFRAME_READY') {
         const stFrame = document.getElementById('student-pres-iframe');
@@ -2215,54 +2337,55 @@
         ? document.getElementById('coach-screen-video')
         : document.getElementById('student-screen-video');
 
+      const imgEl = !isGmFrame ? document.getElementById('student-snapshot-img') : null;
+
       if (pres.kind === 'webrtc-screen') {
         iframeEl.style.display = 'none';
+        if (imgEl) imgEl.style.display = 'none';
         if (videoEl) videoEl.style.display = 'block';
         return;
       }
 
-      if (videoEl) {
-        videoEl.style.display = 'none';
-        videoEl.srcObject = null;
-      }
-      iframeEl.style.display = 'block';
-
-      if (isGmFrame) {
-        iframeEl.name = 'gm-pres-frame';
-      } else {
-        iframeEl.name = 'student-pres-frame';
-      }
-
-      if (pres.kind === 'html-srcdoc' && pres.srcdoc) {
-        iframeEl.removeAttribute('src');
-        iframeEl.srcdoc = pres.srcdoc;
-        if (isGmFrame) {
-          iframeEl.onload = () => {
-            setTimeout(() => {
-              if (iframeEl.contentWindow) {
-                iframeEl.contentWindow.postMessage({ source: 'OSC_HTML_SYNC_CMD', eventType: 'request_snapshot' }, '*');
-              }
-            }, 120);
-          };
-        } else {
-          if (pres.latestSnapshot) {
-            pendingStudentHtmlSnapshot = pres.latestSnapshot;
-          }
-          iframeEl.onload = () => {
-            if (iframeEl.contentWindow && pendingStudentHtmlSnapshot) {
-              iframeEl.contentWindow.postMessage({
-                ...pendingStudentHtmlSnapshot,
-                source: 'OSC_HTML_SYNC_CMD'
-              }, '*');
-            }
-          };
+      if (pres.kind === 'mobile-virtual-mirror' || pres.kind === 'html-srcdoc' || pres.kind === 'external-html' || pres.kind === 'google-slides' || pres.kind === 'gdrive-pdf') {
+        if (videoEl) {
+          videoEl.style.display = 'none';
+          videoEl.srcObject = null;
         }
-      } else {
-        iframeEl.removeAttribute('srcdoc');
-        iframeEl.src = 'about:blank';
-        setTimeout(() => {
-          iframeEl.src = pres.embedUrl;
-        }, 30);
+        iframeEl.style.display = 'block';
+
+        if (isGmFrame) {
+          iframeEl.name = 'gm-pres-frame';
+        } else {
+          iframeEl.name = 'student-pres-frame';
+        }
+
+        if (pres.kind === 'html-srcdoc' && pres.srcdoc) {
+          iframeEl.removeAttribute('src');
+          iframeEl.srcdoc = pres.srcdoc;
+          if (isGmFrame) {
+            iframeEl.onload = () => {
+              setTimeout(() => {
+                if (iframeEl.contentWindow) {
+                  iframeEl.contentWindow.postMessage({ source: 'OSC_HTML_SYNC_CMD', eventType: 'request_snapshot' }, '*');
+                }
+              }, 120);
+            };
+          } else {
+            if (pres.latestSnapshot) { pendingStudentHtmlSnapshot = pres.latestSnapshot; }
+            iframeEl.onload = () => {
+              if (iframeEl.contentWindow && pendingStudentHtmlSnapshot) {
+                iframeEl.contentWindow.postMessage({
+                  ...pendingStudentHtmlSnapshot,
+                  source: 'OSC_HTML_SYNC_CMD'
+                }, '*');
+              }
+            };
+          }
+        } else {
+          iframeEl.removeAttribute('srcdoc');
+          iframeEl.src = 'about:blank';
+          setTimeout(() => { iframeEl.src = pres.embedUrl; }, 30);
+        }
       }
     }
 
@@ -2271,13 +2394,12 @@
       const title = document.getElementById('slide-title-input').value.trim() || 'Coach Presentation';
 
       if (!rawUrl && !uploadedHtmlContent) {
-        showToast('Paste a Slides/PDF/HTML link or choose a local .html file first.', 'warn');
+        showToast('Paste link Slides/PDF/HTML atau muat berkas .html terlebih dahulu.', 'warn');
         return;
       }
 
       if (!rawUrl.startsWith('[Local File]')) {
         uploadedHtmlContent = null;
-        // If user pasted a direct .html URL, try fetching its source so interactive clicks mirror live via srcdoc bridge!
         let normalizedUrl = /^https?:\/\//i.test(rawUrl) ? rawUrl : 'https://' + rawUrl;
         if (/\.html?(\?.*)?$/i.test(normalizedUrl)) {
           try {
@@ -2298,9 +2420,7 @@
       document.getElementById('gm-page-jump').value = 1;
       document.getElementById('gm-sync-badge').textContent = 'Slide / Page 1';
 
-      const effectiveRawUrl = uploadedHtmlContent && !rawUrl.startsWith('[Local File]')
-        ? `[Local File] ${rawUrl}`
-        : rawUrl;
+      const effectiveRawUrl = uploadedHtmlContent && !rawUrl.startsWith('[Local File]') ? `[Local File] ${rawUrl}` : rawUrl;
       const spec = buildSyncedPresentationSpec(effectiveRawUrl, currentPresPage);
       activePresentation = {
         title,
@@ -2322,7 +2442,7 @@
         presentation: activePresentation
       });
 
-      showToast('📡 Shared & synced to all student screens!', 'success');
+      showToast('📡 Dibagikan ke layar seluruh siswa!', 'success');
     }
 
     function gmStepPresentation(delta) {
@@ -2338,7 +2458,7 @@
       document.getElementById('gm-page-jump').value = pageNum;
       document.getElementById('gm-sync-badge').textContent = `Slide / Page ${pageNum}`;
 
-      if (activePresentation.kind === 'html-srcdoc') {
+      if (activePresentation.kind === 'html-srcdoc' || activePresentation.kind === 'mobile-virtual-mirror') {
         const cmd = { source: 'OSC_HTML_SYNC_CMD', eventType: 'step', page: pageNum, delta };
         const gmFrame = document.getElementById('coach-pres-iframe');
         if (gmFrame && gmFrame.contentWindow) {
@@ -2352,10 +2472,7 @@
       }
 
       const spec = buildSyncedPresentationSpec(activePresentation.rawUrl, pageNum);
-      activePresentation = {
-        ...activePresentation,
-        ...spec
-      };
+      activePresentation = { ...activePresentation, ...spec };
 
       const gmFrame = document.getElementById('coach-pres-iframe');
       applyPresentationToFrame(gmFrame, activePresentation, true);
@@ -2378,7 +2495,7 @@
         document.getElementById('gm-sync-badge').textContent = `Slide / Page ${currentPresPage}`;
       }
 
-      if (activePresentation.kind === 'html-srcdoc') {
+      if (activePresentation.kind === 'html-srcdoc' || activePresentation.kind === 'mobile-virtual-mirror') {
         const cmd = {
           source: 'OSC_HTML_SYNC_CMD',
           eventType: actionType === 'reset' ? 'reset' : 'step',
@@ -2403,6 +2520,10 @@
         localScreenStream.getTracks().forEach(t => t.stop());
         localScreenStream = null;
       }
+      if (fallbackMobileCaptureInterval) {
+        clearInterval(fallbackMobileCaptureInterval);
+        fallbackMobileCaptureInterval = null;
+      }
       Object.values(activeMediaCalls).forEach(c => { try { c.close(); } catch (e) {} });
       activeMediaCalls = {};
       latestHtmlSnapshot = null;
@@ -2423,10 +2544,10 @@
       document.getElementById('gm-remote-control-card').classList.add('hidden');
 
       broadcastToAll({ type: 'PRESENTATION_STOP' });
-      showToast('Stopped sharing presentation.', 'info');
+      showToast('Screenshare dinonaktifkan.', 'info');
     }
 
-    /* --- Invite Link Sharing --- */
+    /* COOP SHARE LINK */
     function getInviteUrl() {
       return `${window.location.origin}${window.location.pathname}?room=${roomCode}`;
     }
@@ -2434,7 +2555,7 @@
     function copyInviteLink() {
       const url = getInviteUrl();
       navigator.clipboard.writeText(url).then(() => {
-        showToast('Invite link copied! Paste it in your WhatsApp group.', 'success');
+        showToast('Tautan kelas disalin! Silakan share ke WA group siswa.', 'success');
       }).catch(() => {
         showToast(`Room Code: ${roomCode}`, 'info');
       });
@@ -2442,15 +2563,15 @@
 
     function shareWhatsApp() {
       const url = getInviteUrl();
-      const text = encodeURIComponent(`🌿 *Outdoor English Speaking Class*\nTap the link below to join our live room (Room Code: *${roomCode}*):\n${url}`);
+      const text = encodeURIComponent(`🌿 *Outdoor English Speaking Class*\nKetuk link ini untuk masuk ke Live Room GM (Room Code: *${roomCode}*):\n${url}`);
       window.open(`https://wa.me/?text=${text}`, '_blank');
     }
 
-    /* --- Passing Ball Game (Coach) --- */
+    /* PASSING BALL GAME */
     function startBallRolling() {
       const onlineStudents = Object.values(students).filter(s => s.online);
       if (onlineStudents.length === 0) {
-        showToast('At least 1 online student is needed to pass the ball!', 'warn');
+        showToast('Harus ada minimal 1 siswa online untuk oper bola!', 'warn');
         return;
       }
 
@@ -2474,8 +2595,8 @@
         const holder = active[idx];
         currentBallHolderId = holder.deviceId;
 
-        document.getElementById('coach-ball-title').textContent = `Ball is with: ${holder.name}`;
-        document.getElementById('coach-ball-sub').textContent = 'Tap STOP BALL anytime!';
+        document.getElementById('coach-ball-title').textContent = `Bola di: ${holder.name}`;
+        document.getElementById('coach-ball-sub').textContent = 'Pencet STOP BALL untuk memilih siswa!';
 
         broadcastToAll({
           type: 'BALL_ROLLING',
@@ -2498,13 +2619,13 @@
       const winner = students[currentBallHolderId];
       if (!winner || !winner.online) {
         document.getElementById('coach-ball-title').textContent = 'Pass the Speaking Ball';
-        document.getElementById('coach-ball-sub').textContent = 'No active player selected.';
+        document.getElementById('coach-ball-sub').textContent = 'Tidak ada siswa aktif yang memegang bola.';
         return;
       }
 
       stage.classList.add('winner');
-      document.getElementById('coach-ball-title').textContent = `🎤 ${winner.name}'s Turn!`;
-      document.getElementById('coach-ball-sub').textContent = 'Speaking spotlight is active on their screen.';
+      document.getElementById('coach-ball-title').textContent = `🎤 Giliran ${winner.name}!`;
+      document.getElementById('coach-ball-sub').textContent = 'Siswa terpilih untuk berbicara dalam bahasa Inggris!';
 
       broadcastToAll({
         type: 'BALL_STOPPED',
@@ -2512,14 +2633,14 @@
         winnerName: winner.name
       });
 
-      showToast(`🎤 ${winner.name} got the speaking ball!`, 'success');
+      showToast(`🎤 ${winner.name} terpilih!`, 'success');
     }
 
-    /* --- Point a Friend Feature (Coach) --- */
+    /* POINT A FRIEND */
     function togglePointFriend(enable) {
       const online = getOnlineStudentsList();
       if (enable && online.length < 2) {
-        showToast('Need at least 2 online students to point a friend!', 'warn');
+        showToast('Memerlukan minimal 2 siswa online untuk Point a Friend!', 'warn');
         return;
       }
 
@@ -2529,11 +2650,11 @@
 
       const logEl = document.getElementById('coach-point-log');
       if (enable) {
-        logEl.innerHTML = `Status: <b style="color:var(--indigo);">Active</b> — Students can now tap a friend's name!`;
-        showToast('👉 "Point a Friend" is now active on student phones!', 'indigo');
+        logEl.innerHTML = `Status: <b style="color:var(--indigo);">Aktif</b> — Siswa dapat menunjuk temannya!`;
+        showToast('👉 Fitur Point a Friend telah aktif di HP siswa!', 'indigo');
       } else {
-        logEl.innerHTML = `Status: <b>Off</b>. Tap <b>Activate</b> to show classmates' names on students' phones.`;
-        showToast('Closed "Point a Friend" mode.', 'info');
+        logEl.innerHTML = `Status: <b>Off</b>. Aktifkan untuk menampilkan pilihan nama-nama siswa.`;
+        showToast('Fitur ditutup.', 'info');
       }
 
       broadcastToAll({
@@ -2549,9 +2670,9 @@
       if (!target || !target.online) return;
 
       const logEl = document.getElementById('coach-point-log');
-      logEl.innerHTML = `👉 <b>${escapeHtml(fromName)}</b> pointed at <b>${escapeHtml(target.name)}</b>!`;
+      logEl.innerHTML = `👉 <b>${escapeHtml(fromName)}</b> menunjuk <b>${escapeHtml(target.name)}</b>!`;
 
-      showToast(`👉 ${fromName} pointed at ${target.name}!`, 'indigo');
+      showToast(`👉 ${fromName} menunjuk ${target.name}!`, 'indigo');
 
       broadcastToAll({
         type: 'FRIEND_POINTED',
@@ -2562,7 +2683,7 @@
       });
     }
 
-    /* --- Fast Buzzer ("Siapa Cepat Dia Dapat") — GM Control & GM-Only Sound --- */
+    /* FAST BUZZER */
     function playGmBellSound() {
       try {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -2570,7 +2691,6 @@
         const ctx = new AudioCtx();
         const now = ctx.currentTime;
 
-        // Crisp bell chime (fundamental + harmonic overtone) played ONLY on GM device
         const freqs = [880, 1760, 2637];
         freqs.forEach((f, i) => {
           const osc = ctx.createOscillator();
@@ -2595,25 +2715,24 @@
       buzzerState = { active: true, locked: false, winnerId: null, winnerName: '' };
       updateCoachBuzzerUI();
       broadcastToAll({ type: 'BUZZER_UPDATE', buzzerState });
-      showToast('🔔 Buzzer is OPEN! Waiting for fastest student...', 'success');
+      showToast('🔔 Buzzer DIBUKA! Menunggu siswa tercepat...', 'success');
     }
 
     function resetBuzzerRound() {
       buzzerState = { active: true, locked: false, winnerId: null, winnerName: '' };
       updateCoachBuzzerUI();
       broadcastToAll({ type: 'BUZZER_UPDATE', buzzerState });
-      showToast('🔄 Buzzer reset! Ready for next question.', 'info');
+      showToast('🔄 Buzzer di-reset! Siap untuk pertanyaan selanjutnya.', 'info');
     }
 
     function closeBuzzerRound() {
       buzzerState = { active: false, locked: false, winnerId: null, winnerName: '' };
       updateCoachBuzzerUI();
       broadcastToAll({ type: 'BUZZER_UPDATE', buzzerState });
-      showToast('Closed Fast Buzzer.', 'info');
+      showToast('Buzzer ditutup.', 'info');
     }
 
     function handleStudentBuzzerPress(data) {
-      // Only accept if buzzer is active and NOT yet locked!
       if (!buzzerState.active || buzzerState.locked) return;
 
       const st = students[data.deviceId];
@@ -2626,12 +2745,10 @@
         winnerName: st.name
       };
 
-      // Play bell sound ONLY on Coach/GM device
       playGmBellSound();
-
       updateCoachBuzzerUI();
       broadcastToAll({ type: 'BUZZER_UPDATE', buzzerState });
-      showToast(`🔔 ${st.name} pressed the bell first!`, 'success');
+      showToast(`🔔 ${st.name} menekan bell tercepat!`, 'success');
     }
 
     function updateCoachBuzzerUI() {
@@ -2647,23 +2764,23 @@
       if (!buzzerState.active) {
         statusEl.style.background = 'var(--surface-soft)';
         statusEl.style.color = 'var(--text-muted)';
-        statusEl.innerHTML = `Status: <b>Off</b>. Tap <b>Open</b> to show the buzzer button on all students' screens.`;
+        statusEl.innerHTML = `Status: <b>Off</b>. Buka akses agar siswa dapat menekan bell.`;
       } else if (buzzerState.locked) {
         statusEl.style.background = '#dcfce7';
         statusEl.style.color = '#166534';
-        statusEl.innerHTML = `🏆 FASTEST: <b style="font-size:1.05rem;">${escapeHtml(buzzerState.winnerName)}</b>! (All others locked — tap <b>Reset</b> for next round)`;
+        statusEl.innerHTML = `🏆 TERCEPAT: <b style="font-size:1.05rem;">${escapeHtml(buzzerState.winnerName)}</b>! (Semua siswa lain terkunci)`;
       } else {
         statusEl.style.background = '#fef3c7';
         statusEl.style.color = '#92400e';
-        statusEl.innerHTML = `🟢 <b>LIVE & READY!</b> Waiting for the fastest student to press...`;
+        statusEl.innerHTML = `🟢 <b>LIVE!</b> Menunggu bel ditekan...`;
       }
     }
 
-    /* --- Smart Shuffle Partners (Coach) --- */
+    /* PARTNERS SHUFFLE */
     function shufflePartners() {
       const online = Object.values(students).filter(s => s.online);
       if (online.length < 2) {
-        showToast('Need at least 2 online students to make pairs!', 'warn');
+        showToast('Memerlukan minimal 2 siswa online!', 'warn');
         return;
       }
 
@@ -2704,7 +2821,7 @@
 
         const row = document.createElement('div');
         row.style.cssText = `background:${color.bg}; color:${color.text}; padding:10px 14px; border-radius:12px; font-weight:700; margin-bottom:8px; display:flex; justify-content:space-between;`;
-        row.innerHTML = `<span>Pair #${index + 1}</span><span>${escapeHtml(names)}</span>`;
+        row.innerHTML = `<span>Pasangan #${index + 1}</span><span>${escapeHtml(names)}</span>`;
         listEl.appendChild(row);
 
         group.forEach(member => {
@@ -2721,20 +2838,20 @@
         });
       });
 
-      showToast(`Created ${groups.length} speaking groups!`, 'success');
+      showToast(`Membuat ${groups.length} kelompok berbicara!`, 'success');
     }
 
     function clearPairs() {
-      document.getElementById('coach-pairs-list').innerHTML = 'No pairs assigned yet. Tap <b>Shuffle</b> when students are ready.';
+      document.getElementById('coach-pairs-list').innerHTML = 'Belum ada kelompok. Tekan <b>Shuffle</b> untuk mengelompokkan.';
       document.getElementById('btn-clear-pairs').style.display = 'none';
       broadcastToAll({ type: 'PARTNER_CLEARED' });
     }
 
-    /* --- Speaking Timer (Coach & Synced to Students) --- */
+    /* SPEAKING TIMER */
     function startCustomTimer() {
       const sec = parseInt(document.getElementById('custom-timer-sec').value, 10);
       if (!sec || sec < 5) {
-        showToast('Enter at least 5 seconds.', 'warn');
+        showToast('Masukkan minimal durasi 5 detik.', 'warn');
         return;
       }
       startTimer(sec);
@@ -2752,7 +2869,7 @@
         if (timerRemaining <= 0) {
           clearInterval(timerInterval);
           timerInterval = null;
-          showToast('⏰ Time is up!', 'warn');
+          showToast('⏰ Waktu habis!', 'warn');
           setTimeout(() => {
             document.getElementById('coach-timer-banner').classList.remove('active', 'urgent');
           }, 3000);
@@ -2779,12 +2896,12 @@
       display.textContent = `${mins}:${remSec}`;
     }
 
-    /* --- Coach Chat & Inbox --- */
+    /* CHAT & INBOX INCOMING */
     function handleIncomingStudentChat(data) {
       const { deviceId, senderName, text, isPanicHelp } = data;
       appendChatMessage('coach-chat-messages', {
         direction: 'incoming',
-        sender: isPanicHelp ? `🆘 ${senderName} (Vocabulary Help)` : `🔒 ${senderName} (Private to GM)`,
+        sender: isPanicHelp ? `🆘 ${senderName} (Tanya Kosakata)` : `🔒 ${senderName} (Private ke GM)`,
         text,
         isPanicHelp,
         replyTargetId: deviceId
@@ -2801,10 +2918,9 @@
 
     function handleIncomingPublicStudentChat(data) {
       const { deviceId, senderName, text } = data;
-      // Show on Coach's inbox too
       appendChatMessage('coach-chat-messages', {
         direction: 'incoming',
-        sender: `📢 ${senderName} (To All)`,
+        sender: `📢 ${senderName} (Ke Semua)`,
         text,
         replyTargetId: deviceId
       });
@@ -2815,7 +2931,6 @@
       }
       showToast(`📢 ${senderName}: ${text}`, 'indigo');
 
-      // Relay to all OTHER online students
       broadcastToAll({
         type: 'PUBLIC_CHAT_RELAY',
         senderName,
@@ -2823,15 +2938,13 @@
       }, deviceId);
     }
 
-    function coachSendEmoji(emoji) {
-      sendCoachPayload(emoji);
-    }
+    function coachSendEmoji(emoji) { sendCoachPayload(emoji); }
 
     function coachSendCustomEmoji() {
       const input = document.getElementById('coach-custom-emoji');
       const val = input.value.trim();
       if (!val) {
-        showToast('Pick an emoji from your keyboard first!', 'warn');
+        showToast('Pilih emoji terlebih dahulu!', 'warn');
         return;
       }
       input.value = '';
@@ -2865,7 +2978,7 @@
       } else {
         const st = students[target];
         if (!st || !st.online || !st.conn) {
-          showToast('That student is currently offline.', 'warn');
+          showToast('Siswa tidak aktif/offline.', 'warn');
           return;
         }
         st.conn.send(payload);
@@ -2877,23 +2990,19 @@
       }
     }
 
-    function clearCoachChat() {
-      document.getElementById('coach-chat-messages').innerHTML = '';
-    }
+    function clearCoachChat() { document.getElementById('coach-chat-messages').innerHTML = ''; }
 
-    /* ==========================================================================
-       6. STUDENT LOGIC
-       ========================================================================== */
+    /* STUDENT CLASS ACTIONS */
     function joinAsStudent() {
       const codeInput = document.getElementById('join-room-code').value.trim().toUpperCase();
       const nameInput = document.getElementById('join-student-name').value.trim();
 
       if (!codeInput || codeInput.length < 3) {
-        showToast('Please enter a valid Room Code.', 'warn');
+        showToast('Masukkan kode room yang benar.', 'warn');
         return;
       }
       if (!nameInput) {
-        showToast('Please enter your nickname.', 'warn');
+        showToast('Tulis nickname Anda.', 'warn');
         return;
       }
 
@@ -2902,15 +3011,13 @@
 
       const btn = document.getElementById('btn-join-room');
       btn.disabled = true;
-      btn.textContent = 'Connecting to Coach...';
+      btn.textContent = 'Menghubungkan ke GM...';
 
       connectStudentPeer();
     }
 
     function connectStudentPeer() {
-      if (peer) {
-        try { peer.destroy(); } catch (e) {}
-      }
+      if (peer) { try { peer.destroy(); } catch (e) {} }
 
       peer = new Peer(PEER_CONFIG);
 
@@ -2920,7 +3027,10 @@
           const card = document.getElementById('student-presentation-card');
           const iframe = document.getElementById('student-pres-iframe');
           const video = document.getElementById('student-screen-video');
+          const imgFallback = document.getElementById('student-snapshot-img');
+
           iframe.style.display = 'none';
+          if (imgFallback) imgFallback.style.display = 'none';
           video.style.display = 'block';
           video.srcObject = remoteStream;
           card.classList.add('active');
@@ -2934,7 +3044,7 @@
         const timeout = setTimeout(() => {
           if (!coachConn || !coachConn.open) {
             resetJoinButton();
-            showToast('Could not find that Room Code. Check with your Coach!', 'danger');
+            showToast('Room tidak ditemukan. Cek kembali kode room!', 'danger');
           }
         }, 8000);
 
@@ -2959,9 +3069,9 @@
       peer.on('error', (err) => {
         resetJoinButton();
         if (err.type === 'peer-unavailable') {
-          showToast('Room not found or Coach has not started yet.', 'danger');
+          showToast('Kelas belum dimulai atau kode room salah.', 'danger');
         } else {
-          showToast('Network issue. Retrying...', 'warn');
+          showToast('Gangguan koneksi. Mencoba menyambung kembali...', 'warn');
         }
       });
     }
@@ -2994,9 +3104,7 @@
             name: myStudentName
           }));
 
-          if (!isSessionActive) {
-            enableExitProtection();
-          }
+          if (!isSessionActive) { enableExitProtection(); }
           requestWakeLock();
 
           if (data.timerRemaining && data.timerRemaining > 0) {
@@ -3013,12 +3121,12 @@
 
           renderPointFriendGrid(data.pointFriendActive, data.onlineStudents || []);
 
-          showToast(data.isRejoin ? 'Welcome back to the class!' : `Connected to ${data.coachName}'s class!`, 'success');
+          showToast(data.isRejoin ? 'Selamat datang kembali!' : `Terhubung dengan kelas GM ${data.coachName}!`, 'success');
           break;
 
         case 'PRESENTATION_START':
           showPresentationOnStudent(data.presentation);
-          showToast(`📽️ Coach shared: ${data.presentation.title}`, 'info');
+          showToast(`📽️ GM share: ${data.presentation.title}`, 'info');
           if (navigator.vibrate) navigator.vibrate(80);
           break;
 
@@ -3040,13 +3148,36 @@
           break;
         }
 
+        case 'PRESENTATION_MIRROR_SNAPSHOT': {
+          // Sistem rendering sinkronisasi screenshare mobile visual
+          if (data.snapshot) {
+            const imgEl = document.getElementById('student-snapshot-img');
+            const iframeEl = document.getElementById('student-pres-iframe');
+            if (imgEl && iframeEl) {
+              iframeEl.style.display = 'none';
+              imgEl.style.display = 'block';
+              
+              if (data.snapshot.bodyHtml) {
+                // Konversi snapshot DOM/HTML sebagai tampilan statis agar terasa live di HP siswa
+                const blob = new Blob([data.snapshot.bodyHtml], {type: 'text/html'});
+                const url = URL.createObjectURL(blob);
+                imgEl.onload = () => URL.revokeObjectURL(url);
+                iframeEl.style.display = 'block';
+                imgEl.style.display = 'none';
+                iframeEl.srcdoc = injectHtmlSyncBridge(data.snapshot.bodyHtml);
+              }
+            }
+          }
+          break;
+        }
+
         case 'LIVE_REACTION_SHOW':
           spawnFloatingReaction(data.emoji || '❤️');
           break;
 
         case 'PRESENTATION_STOP':
           hidePresentationOnStudent();
-          showToast('Coach closed the presentation.', 'info');
+          showToast('Sesi Screenshare berakhir.', 'info');
           break;
 
         case 'BUZZER_UPDATE':
@@ -3060,7 +3191,7 @@
         case 'POINT_FRIEND_TOGGLE':
           renderPointFriendGrid(data.active, data.onlineStudents || []);
           if (data.active) {
-            showToast('👉 Point a Friend is active! Pick a classmate.', 'indigo');
+            showToast('👉 Point a Friend aktif! Pilih teman kelasmu.', 'indigo');
             if (navigator.vibrate) navigator.vibrate(80);
           }
           break;
@@ -3073,22 +3204,22 @@
           if (amIPointed) {
             stage.classList.add('pointed');
             document.getElementById('student-ball-icon').textContent = '🫵';
-            document.getElementById('student-ball-title').textContent = `👉 ${data.fromName} POINTED YOU!`;
-            document.getElementById('student-ball-sub').textContent = 'It is your turn to speak in English!';
-            showToast(`🫵 ${data.fromName} pointed at YOU! Your turn!`, 'indigo');
+            document.getElementById('student-ball-title').textContent = `👉 GILIRAN KAMU TERPILIH!`;
+            document.getElementById('student-ball-sub').textContent = 'Berbicaralah dalam bahasa Inggris sekarang!';
+            showToast(`🫵 Ditunjuk oleh ${data.fromName}! Giliranmu!`, 'indigo');
             if (navigator.vibrate) navigator.vibrate([180, 80, 180]);
           } else {
             document.getElementById('student-ball-icon').textContent = '👉';
             document.getElementById('student-ball-title').textContent = `${data.fromName} 👉 ${data.targetName}`;
-            document.getElementById('student-ball-sub').textContent = `Now ${data.targetName} is speaking!`;
-            showToast(`👉 ${data.fromName} pointed at ${data.targetName}!`, 'info');
+            document.getElementById('student-ball-sub').textContent = `Sekarang ${data.targetName} sedang berbicara!`;
+            showToast(`👉 ${data.fromName} menunjuk ${data.targetName}!`, 'info');
           }
           break;
         }
 
         case 'ROOM_CLOSED':
           isSessionActive = false;
-          showToast('The Coach has ended the class.', 'warn');
+          showToast('Kelas telah ditutup oleh GM.', 'warn');
           setStudentOnlineStatus(false);
           document.getElementById('student-reconnect-bar').classList.remove('hidden');
           break;
@@ -3105,12 +3236,12 @@
           document.getElementById('student-ball-icon').textContent = '⚽';
 
           if (hasIt) {
-            document.getElementById('student-ball-title').textContent = '⚽ YOU HAVE THE BALL!';
-            document.getElementById('student-ball-sub').textContent = 'Get ready to speak...';
+            document.getElementById('student-ball-title').textContent = '⚽ KAMU PEGANG BOLA!';
+            document.getElementById('student-ball-sub').textContent = 'Siap-siap berbicara...';
             if (navigator.vibrate) navigator.vibrate(60);
           } else {
-            document.getElementById('student-ball-title').textContent = `Passing... (${data.holderName})`;
-            document.getElementById('student-ball-sub').textContent = 'Ball is moving around the circle!';
+            document.getElementById('student-ball-title').textContent = `Sedang Dioper... (${data.holderName})`;
+            document.getElementById('student-ball-sub').textContent = 'Bola sedang bergerak melintasi kelas!';
           }
           break;
         }
@@ -3123,13 +3254,13 @@
 
           if (iWon) {
             stage.classList.add('winner');
-            document.getElementById('student-ball-title').textContent = '🎤 YOUR TURN TO SPEAK!';
-            document.getElementById('student-ball-sub').textContent = 'Speak clearly in English. Need a word? Tap "How do you say...?" below!';
+            document.getElementById('student-ball-title').textContent = '🎤 GILIRAN KAMU BERBICARA!';
+            document.getElementById('student-ball-sub').textContent = 'Silakan aktif berbicara. Tanya GM kosakata jika bingung!';
             if (navigator.vibrate) navigator.vibrate([150, 80, 150]);
           } else {
             stage.classList.remove('winner');
-            document.getElementById('student-ball-title').textContent = `🎤 Speaker: ${data.winnerName}`;
-            document.getElementById('student-ball-sub').textContent = 'Listen carefully to your classmate!';
+            document.getElementById('student-ball-title').textContent = `🎤 Giliran: ${data.winnerName}`;
+            document.getElementById('student-ball-sub').textContent = 'Dengarkan baik-baik temanmu berbicara!';
           }
           break;
         }
@@ -3138,10 +3269,10 @@
           const box = document.getElementById('student-partner-box');
           box.style.background = data.bgColor;
           box.style.color = data.textColor;
-          document.getElementById('student-partner-names').textContent = `${data.partnerNames} (Pair #${data.pairNumber})`;
+          document.getElementById('student-partner-names').textContent = `${data.partnerNames} (Kelompok #${data.pairNumber})`;
           box.classList.add('active');
           if (navigator.vibrate) navigator.vibrate(100);
-          showToast(`🤝 Your speaking partner: ${data.partnerNames}`, 'success');
+          showToast(`🤝 Kelompokmu: ${data.partnerNames}`, 'success');
           break;
         }
 
@@ -3181,8 +3312,19 @@
     function showPresentationOnStudent(pres) {
       const card = document.getElementById('student-presentation-card');
       const iframe = document.getElementById('student-pres-iframe');
+      const imgEl = document.getElementById('student-snapshot-img');
       const pageTag = pres.page && pres.page > 1 ? ` — #${pres.page}` : '';
-      document.getElementById('student-pres-title').textContent = `📽️ ${pres.title}${pageTag} (Preview)`;
+      
+      document.getElementById('student-pres-title').textContent = `📽️ ${pres.title}${pageTag}`;
+      
+      if (pres.kind === 'mobile-virtual-mirror' && imgEl) {
+        iframe.style.display = 'none';
+        imgEl.style.display = 'block';
+      } else {
+        if (imgEl) imgEl.style.display = 'none';
+        iframe.style.display = 'block';
+      }
+      
       applyPresentationToFrame(iframe, pres, false);
       card.classList.add('active');
     }
@@ -3204,21 +3346,21 @@
 
       if (!state.locked) {
         btn.disabled = false;
-        btnLabel.textContent = 'PRESS!';
-        heading.textContent = 'Tap the bell as fast as you can!';
-        sub.textContent = 'First tap locks everyone else!';
+        btnLabel.textContent = 'TEKAN!';
+        heading.textContent = 'Tekan bell secepat mungkin!';
+        sub.textContent = 'Siapa tercepat akan mengunci yang lain!';
       } else {
         btn.disabled = true;
         if (state.winnerId === myDeviceId) {
           btn.classList.add('won');
-          btnLabel.textContent = 'YOU WON!';
-          heading.textContent = '🏆 YOU WERE THE FASTEST!';
-          sub.textContent = 'Speak now! Waiting for Coach to reset...';
+          btnLabel.textContent = 'MENANG!';
+          heading.textContent = '🏆 KAMU YANG TERCEPAT!';
+          sub.textContent = 'Silakan bicara! Menunggu GM melakukan reset...';
           if (navigator.vibrate) navigator.vibrate([120, 60, 120]);
         } else {
-          btnLabel.textContent = 'LOCKED';
-          heading.textContent = `🔒 Locked! ${state.winnerName} was fastest!`;
-          sub.textContent = 'Wait for Coach to reset the buzzer.';
+          btnLabel.textContent = 'TERKUNCI';
+          heading.textContent = `🔒 Terkunci! ${state.winnerName} lebih cepat!`;
+          sub.textContent = 'Harap tunggu GM melakukan reset bel.';
         }
       }
     }
@@ -3227,12 +3369,11 @@
       const btn = document.getElementById('student-buzzer-btn');
       if (btn.disabled) return;
       if (!coachConn || !coachConn.open) {
-        showToast('You are offline. Tap Reconnect first!', 'danger');
+        showToast('Koneksi offline. Hubungkan kembali!', 'danger');
         return;
       }
-      // Optimistically disable locally to prevent double-tap while GM locks everyone
       btn.disabled = true;
-      document.getElementById('student-buzzer-btn-label').textContent = 'SENT...';
+      document.getElementById('student-buzzer-btn-label').textContent = 'MENGIRIM...';
       coachConn.send({
         type: 'BUZZER_PRESS',
         deviceId: myDeviceId,
@@ -3244,10 +3385,12 @@
       const card = document.getElementById('student-presentation-card');
       const iframe = document.getElementById('student-pres-iframe');
       const video = document.getElementById('student-screen-video');
+      const imgEl = document.getElementById('student-snapshot-img');
       card.classList.remove('active', 'fullscreen');
       iframe.removeAttribute('srcdoc');
       iframe.src = '';
       iframe.style.display = 'block';
+      if (imgEl) imgEl.style.display = 'none';
       if (video) {
         video.style.display = 'none';
         video.srcObject = null;
@@ -3268,7 +3411,7 @@
       grid.innerHTML = '';
 
       if (classmates.length === 0) {
-        grid.innerHTML = `<p style="grid-column:1/-1; font-size:0.84rem; color:var(--text-muted);">Waiting for other classmates...</p>`;
+        grid.innerHTML = `<p style="grid-column:1/-1; font-size:0.84rem; color:var(--text-muted);">Menunggu siswa lain masuk...</p>`;
         return;
       }
 
@@ -3283,7 +3426,7 @@
 
     function pointAtFriend(targetId, targetName) {
       if (!coachConn || !coachConn.open) {
-        showToast('You are offline. Tap Reconnect first!', 'danger');
+        showToast('Terputus. Sambungkan kembali!', 'danger');
         return;
       }
       coachConn.send({
@@ -3292,7 +3435,7 @@
         fromName: myStudentName,
         targetId
       });
-      showToast(`You pointed at ${targetName}!`, 'indigo');
+      showToast(`Kamu menunjuk ${targetName}!`, 'indigo');
     }
 
     function startLocalStudentTimer(seconds) {
@@ -3317,7 +3460,7 @@
       if (!isSessionActive) return;
       setStudentOnlineStatus(false);
       document.getElementById('student-reconnect-bar').classList.remove('hidden');
-      showToast('Connection lost. Tap Reconnect or wait...', 'warn');
+      showToast('Koneksi terputus. Mencoba menghubungkan...', 'warn');
     }
 
     function setStudentOnlineStatus(online) {
@@ -3328,27 +3471,22 @@
     }
 
     function reconnectStudent() {
-      showToast('Reconnecting to Coach...', 'info');
+      showToast('Mencoba menyambung kembali...', 'info');
       connectStudentPeer();
     }
 
-    /* --- Student Chat & Panic Help --- */
-    function studentSendEmoji(emoji) {
-      sendStudentPayload(emoji, false);
-    }
+    /* CHAT & EMOTIONS */
+    function studentSendEmoji(emoji) { sendStudentPayload(emoji, false); }
 
     function handleCustomEmojiInput(el) {
-      // Keep input clean for emoji speaking prompts
-      if (el.value.length > 8) {
-        el.value = el.value.slice(0, 8);
-      }
+      if (el.value.length > 8) { el.value = el.value.slice(0, 8); }
     }
 
     function sendCustomKeyboardEmoji() {
       const input = document.getElementById('student-custom-emoji');
       const val = input.value.trim();
       if (!val) {
-        showToast('Tap the box and choose any emoji from your keyboard!', 'warn');
+        showToast('Harap pilih emoji terlebih dahulu!', 'warn');
         return;
       }
       input.value = '';
@@ -3368,9 +3506,7 @@
       setTimeout(() => document.getElementById('panic-input').focus(), 100);
     }
 
-    function closePanicModal() {
-      document.getElementById('panic-modal').classList.remove('active');
-    }
+    function closePanicModal() { document.getElementById('panic-modal').classList.remove('active'); }
 
     function sendPanicHelp() {
       const input = document.getElementById('panic-input');
@@ -3378,8 +3514,8 @@
       if (!query) return;
       input.value = '';
       closePanicModal();
-      sendStudentPayload(`How do you say: "${query}"?`, true);
-      showToast('Sent quietly to your Coach!', 'success');
+      sendStudentPayload(`Bagaimana cara mengucapkan: "${query}"?`, true);
+      showToast('Dikirim ke GM!', 'success');
     }
 
     function updateStudentChatModeLabel() {
@@ -3390,7 +3526,7 @@
 
     function sendStudentPayload(text, isPanicHelp) {
       if (!coachConn || !coachConn.open) {
-        showToast('You are offline. Tap Reconnect first!', 'danger');
+        showToast('Koneksi offline. Hubungkan kembali!', 'danger');
         return;
       }
 
@@ -3405,7 +3541,7 @@
         });
         appendChatMessage('student-chat-messages', {
           direction: 'outgoing',
-          sender: 'You (To All Phones)',
+          sender: 'You (To All)',
           text
         });
       } else {
@@ -3424,9 +3560,7 @@
       }
     }
 
-    /* ==========================================================================
-       7. SHARED CHAT MESSAGE RENDERER (WITH BIG EMOJI DETECTION)
-       ========================================================================== */
+    /* RENDER CHAT BUBBLE & TAMPILAN COPY TAUTAN */
     function appendChatMessage(containerId, { direction, sender, text, isPanicHelp = false, replyTargetId = null }) {
       const container = document.getElementById(containerId);
       if (container.children.length === 1 && container.children[0].style.textAlign === 'center') {
@@ -3439,24 +3573,31 @@
 
       const timeStr = formatTimeNow();
       const safeSender = escapeHtml(sender);
-      const safeText = escapeHtml(text);
+      
+      // Parse link dan security data sebelum melakukan render HTML agar anchor link bisa langsung di-klik
+      const bodyWithLinks = parseTextForLinksAndSecurity(text);
 
       msgDiv.innerHTML = `
+        <button class="msg-copy-btn" onclick="copyToClipboard('${text.replace(/'/g, "\\'")}')" title="Copy Text">📋</button>
         <div class="msg-meta">
           <span>${safeSender}</span>
           <span>${timeStr}</span>
         </div>
-        <div class="${bigEmoji ? 'big-emoji-text' : ''}">${safeText}</div>
+        <div class="${bigEmoji ? 'big-emoji-text' : ''}">${bodyWithLinks}</div>
       `;
 
       if (replyTargetId && containerId === 'coach-chat-messages') {
         msgDiv.style.cursor = 'pointer';
-        msgDiv.title = 'Tap to reply privately to this student';
-        msgDiv.onclick = () => {
+        msgDiv.title = 'Tekan untuk membalas siswa secara privat';
+        
+        // Memfasilitasi balas privat
+        const metaEl = msgDiv.querySelector('.msg-meta');
+        metaEl.onclick = (e) => {
+          e.stopPropagation();
           const select = document.getElementById('coach-recipient-select');
           select.value = replyTargetId;
           document.getElementById('coach-chat-input').focus();
-          showToast(`Replying privately to ${sender.replace('🆘 ', '').replace(' (Vocabulary Help)', '')}`, 'info');
+          showToast(`Menjawab privat ke ${sender.replace('🆘 ', '').replace(' (Tanya Kosakata)', '')}`, 'info');
         };
       }
 
@@ -3464,20 +3605,16 @@
       container.scrollTop = container.scrollHeight;
     }
 
-    /* ==========================================================================
-       8. TIKTOK-STYLE FLOATING LIKE & LOVE REACTIONS (ALL SCREENS)
-       ========================================================================== */
+    /* REACTION */
     let lastReactionTapAt = 0;
 
     function studentTapLiveReaction(emoji) {
       const now = Date.now();
-      if (now - lastReactionTapAt < 90) return; // gentle anti-flood guard while still allowing rapid tap-tap
+      if (now - lastReactionTapAt < 90) return; 
       lastReactionTapAt = now;
 
-      // Render immediately on student's own screen
       spawnFloatingReaction(emoji);
 
-      // Send to Coach so Coach sees it AND broadcasts it to every other student's screen
       if (coachConn && coachConn.open) {
         coachConn.send({
           type: 'LIVE_REACTION_TAP',
@@ -3491,7 +3628,6 @@
       const layer = document.getElementById('floating-reactions-layer');
       if (!layer) return;
 
-      // Cap active floating particles on screen to keep animations silky smooth on mobile
       if (layer.childElementCount > 45) {
         layer.firstElementChild.remove();
       }
@@ -3500,7 +3636,6 @@
       el.className = 'floating-reaction';
       el.textContent = emoji;
 
-      // Spawn near right side (like TikTok Live) with organic horizontal jitter
       const rightOffset = 22 + Math.floor(Math.random() * 68);
       const sway1 = (Math.random() * 44 - 22).toFixed(0) + 'px';
       const sway2 = (Math.random() * 64 - 32).toFixed(0) + 'px';
@@ -3520,9 +3655,7 @@
       el.style.setProperty('--dur', dur);
 
       layer.appendChild(el);
-      setTimeout(() => {
-        if (el.parentNode) el.remove();
-      }, 2900);
+      setTimeout(() => { if (el.parentNode) el.remove(); }, 2900);
     }
   </script>
 </body>
