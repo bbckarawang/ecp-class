@@ -1596,7 +1596,7 @@
       const trimmed = str.trim();
       if (!trimmed) return false;
       const noSpace = trimmed.replace(/\s+/g, '');
-      const emojiRegex = /^(?:\p{Extended_Pictographic}|\p{Emoji_Presentation}|\p{Emoji_Modifier}|️|‍)+$/u;
+      const emojiRegex = /^(?:\p{Extended_Pictographic}|\p{Emoji_Presentation}|\p{Emoji_Modifier}|\uFE0F|\u200D)+$/u;
       const segmenter = typeof Intl !== 'undefined' && Intl.Segmenter
         ? [...new Intl.Segmenter().segment(noSpace)]
         : [...noSpace];
@@ -1639,14 +1639,11 @@
       let headInner = '';
       const headMatch = rawHtml.match(/<head[^>]*>([\s\S]*?)<\/head>/i);
       if (headMatch) {
-        headInner = headMatch[1].replace(/<script[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '');
+        headInner = headMatch[1].replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '');
       } else {
-        const styleMatches = rawHtml.match(/<style[^<]*(?:(?!<\/style>)<[^<]*)*<\/style>/gi) || [];
-        const linkMatches = rawHtml.match(/<link[^>]*>/gi) || [];
-        headInner = linkMatches.join('
-') + '
-' + styleMatches.join('
-');
+        const styleMatches = rawHtml.match(/<style\b[^<]*(?:(?!<\/style>)<[^<]*)*<\/style>/gi) || [];
+        const linkMatches = rawHtml.match(/<link\b[^>]*>/gi) || [];
+        headInner = linkMatches.join('\n') + '\n' + styleMatches.join('\n');
       }
 
       return `<!DOCTYPE html>
@@ -1666,10 +1663,8 @@
   </div>
   <script>
     (function() {
-      let hasReceivedSnapshot = false;
       function applySnapshot(d) {
         if (!document.body) return;
-        hasReceivedSnapshot = true;
         if (typeof d.htmlClass === 'string') document.documentElement.className = d.htmlClass;
         if (typeof d.htmlStyle === 'string') document.documentElement.setAttribute('style', d.htmlStyle);
         if (typeof d.headDynamicCss === 'string') {
@@ -1716,14 +1711,6 @@
       } else {
         notifyReady();
       }
-
-      const retryInterval = setInterval(() => {
-        if (hasReceivedSnapshot) {
-          clearInterval(retryInterval);
-          return;
-        }
-        notifyReady();
-      }, 700);
     })();
   <\/script>
 </body>
@@ -1787,8 +1774,7 @@
 
               let headDynamicCss = '';
               document.querySelectorAll('head style').forEach(st => {
-                headDynamicCss += st.textContent + '
-';
+                headDynamicCss += st.textContent + '\n';
               });
 
               const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
@@ -2559,6 +2545,20 @@
 
       if (!rawUrl.startsWith('[Local File]')) {
         uploadedHtmlContent = null;
+        // If user pasted a direct .html URL, try fetching its source so interactive clicks mirror live via srcdoc bridge!
+        let normalizedUrl = /^https?:\/\//i.test(rawUrl) ? rawUrl : 'https://' + rawUrl;
+        if (/\.html?(\?.*)?$/i.test(normalizedUrl)) {
+          try {
+            const resp = await fetch(normalizedUrl);
+            if (resp.ok) {
+              const fetchedHtml = await resp.text();
+              if (fetchedHtml && /<html|<body|<div/i.test(fetchedHtml)) {
+                const baseHref = normalizedUrl.substring(0, normalizedUrl.lastIndexOf('/') + 1);
+                uploadedHtmlContent = fetchedHtml.replace(/<head[^>]*>/i, (m) => `${m}<base href="${baseHref}">`);
+              }
+            }
+          } catch (e) {}
+        }
       }
 
       currentPresPage = 1;
@@ -2566,10 +2566,13 @@
       document.getElementById('gm-page-jump').value = 1;
       document.getElementById('gm-sync-badge').textContent = 'Slide / Page 1';
 
-      const spec = buildSyncedPresentationSpec(rawUrl, currentPresPage);
+      const effectiveRawUrl = uploadedHtmlContent && !rawUrl.startsWith('[Local File]')
+        ? `[Local File] ${rawUrl}`
+        : rawUrl;
+      const spec = buildSyncedPresentationSpec(effectiveRawUrl, currentPresPage);
       activePresentation = {
         title,
-        rawUrl,
+        rawUrl: effectiveRawUrl,
         ...spec
       };
 
@@ -2586,11 +2589,6 @@
         type: 'PRESENTATION_START',
         presentation: activePresentation
       });
-
-      if (spec.kind === 'html-srcdoc') {
-        setTimeout(() => gmForceResyncHtml(), 500);
-        setTimeout(() => gmForceResyncHtml(), 1500);
-      }
 
       showToast('📡 Shared & synced to all student screens!', 'success');
     }
@@ -2742,9 +2740,7 @@
 
     function shareWhatsApp() {
       const url = getInviteUrl();
-      const text = encodeURIComponent(`🌿 *Outdoor English Speaking Class*
-Tap the link below to join our live room (Room Code: *${roomCode}*):
-${url}`);
+      const text = encodeURIComponent(`🌿 *Outdoor English Speaking Class*\nTap the link below to join our live room (Room Code: *${roomCode}*):\n${url}`);
       window.open(`https://wa.me/?text=${text}`, '_blank');
     }
 
