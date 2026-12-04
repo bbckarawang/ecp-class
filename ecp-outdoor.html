@@ -383,16 +383,12 @@
     .presentation-frame-wrap {
       position: relative;
       width: 100%;
-      height: 56dvh;
-      min-height: 320px;
-      max-height: 520px;
-      background: #fff;
+      aspect-ratio: 16 / 10;
+      background: #000;
     }
     .presentation-card.fullscreen .presentation-frame-wrap {
       flex: 1;
-      height: auto;
-      min-height: unset;
-      max-height: unset;
+      aspect-ratio: unset;
     }
     .presentation-frame-wrap iframe {
       width: 100%;
@@ -1163,7 +1159,7 @@
         <div class="card hidden" id="gm-remote-control-card" style="border:2px solid var(--primary); background:#f0fdfa;">
           <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
             <span style="font-size:0.82rem; font-weight:800; color:var(--primary-dark);">🎮 GM LIVE SYNC CONTROLLER</span>
-            <span id="gm-sync-badge" style="font-size:0.78rem; font-weight:800; background:var(--primary); color:#fff; padding:3px 9px; border-radius:99px;">🟢 Live Mirroring</span>
+            <span id="gm-sync-badge" style="font-size:0.78rem; font-weight:800; background:var(--primary); color:#fff; padding:3px 9px; border-radius:99px;">Live Sync</span>
           </div>
           <p style="font-size:0.78rem; color:var(--text-muted); margin-bottom:10px;">
             Operate your HTML Quiz directly inside the preview box below — every click, question change, and answer reveal mirrors automatically to all students! Use <b>Force Resync</b> if a student joins late.
@@ -1633,128 +1629,34 @@
       reader.readAsText(file);
     }
 
-    function buildStudentMirrorShellHtml(rawHtml) {
-      // Extract <head> styles & links so student gets exact CSS/fonts, while stripping original scripts
-      // so student's view is a 100% pure live mirror of GM's DOM without running separate game state!
-      let headInner = '';
-      const headMatch = rawHtml.match(/<head[^>]*>([\s\S]*?)<\/head>/i);
-      if (headMatch) {
-        headInner = headMatch[1].replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '');
-      } else {
-        const styleMatches = rawHtml.match(/<style\b[^<]*(?:(?!<\/style>)<[^<]*)*<\/style>/gi) || [];
-        const linkMatches = rawHtml.match(/<link\b[^>]*>/gi) || [];
-        headInner = linkMatches.join('\n') + '\n' + styleMatches.join('\n');
-      }
-
-      return `<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  ${headInner}
-  <style id="osc-dynamic-head-styles"></style>
-  <style>
-    html, body { pointer-events: none !important; user-select: none !important; }
-  </style>
-</head>
-<body>
-  <div style="display:flex;align-items:center;justify-content:center;height:100vh;font-family:sans-serif;color:#64748b;font-weight:700;">
-    Syncing GM screen...
-  </div>
-  <script>
-    (function() {
-      function applySnapshot(d) {
-        if (!document.body) return;
-        if (typeof d.htmlClass === 'string') document.documentElement.className = d.htmlClass;
-        if (typeof d.htmlStyle === 'string') document.documentElement.setAttribute('style', d.htmlStyle);
-        if (typeof d.headDynamicCss === 'string') {
-          const dynStyle = document.getElementById('osc-dynamic-head-styles');
-          if (dynStyle && dynStyle.textContent !== d.headDynamicCss) {
-            dynStyle.textContent = d.headDynamicCss;
-          }
-        }
-        document.body.className = d.bodyClass || '';
-        document.body.setAttribute('style', d.bodyStyle || '');
-        document.body.innerHTML = d.bodyHtml || '';
-
-        // Restore form values & scroll positions inside inner scrollable containers
-        if (Array.isArray(d.formStates)) {
-          const fields = document.querySelectorAll('input, textarea, select');
-          d.formStates.forEach((st, idx) => {
-            const el = fields[idx];
-            if (!el || !st) return;
-            if (st.type === 'checkbox' || st.type === 'radio') el.checked = !!st.checked;
-            else el.value = st.value ?? '';
-          });
-        }
-
-        if (typeof d.scrollRatio === 'number') {
-          const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-          window.scrollTo({ top: d.scrollRatio * maxScroll, behavior: 'auto' });
-        }
-      }
-
-      window.addEventListener('message', function(e) {
-        const d = e.data;
-        if (!d || d.source !== 'OSC_HTML_SYNC_CMD') return;
-        if (d.eventType === 'dom_snapshot') {
-          applySnapshot(d);
-        } else if (d.eventType === 'scroll') {
-          const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-          window.scrollTo({ top: d.ratio * maxScroll, behavior: 'auto' });
-        }
-      });
-
-      const notifyReady = () => window.parent.postMessage({ source: 'OSC_STUDENT_IFRAME_READY' }, '*');
-      if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', notifyReady);
-      } else {
-        notifyReady();
-      }
-    })();
-  <\/script>
-</body>
-</html>`;
-    }
-
     function injectHtmlSyncBridge(rawHtml) {
-      // Injects live DOM/Style/Canvas/Form/Scroll mirror broadcaster into GM's HTML presentation
+      // Injects a dual-mode sync bridge (Event Mirror + Live DOM/Canvas/Form/Scroll Snapshot)
+      // Works reliably even if injected inside <head> or before <body> exists!
       const bridgeScript = `
         <script>
           (function() {
+            const isGM = window.name === 'gm-pres-frame';
             let snapshotTimer = null;
             let observerStarted = false;
-            let lastSentHash = '';
 
-            function quickHash(str) {
-              let h = 0;
-              for (let i = 0; i < str.length; i++) {
-                h = ((h << 5) - h + str.charCodeAt(i)) | 0;
-              }
-              return h + ':' + str.length;
-            }
-
-            function captureDomSnapshot(force = false) {
-              if (!document.body) return;
-
-              const formStates = [];
+            function captureDomSnapshot() {
+              if (!isGM || !document.body) return;
+              // Sync form input values/checked states into attributes before cloning
               document.querySelectorAll('input, textarea, select').forEach(el => {
                 if (el.type === 'checkbox' || el.type === 'radio') {
                   if (el.checked) el.setAttribute('checked', 'checked');
                   else el.removeAttribute('checked');
-                  formStates.push({ type: el.type, checked: el.checked });
                 } else if (el.tagName === 'SELECT') {
                   Array.from(el.options).forEach(opt => {
                     if (opt.selected) opt.setAttribute('selected', 'selected');
                     else opt.removeAttribute('selected');
                   });
-                  formStates.push({ type: 'select', value: el.value });
                 } else {
                   el.setAttribute('value', el.value);
-                  formStates.push({ type: 'text', value: el.value });
                 }
               });
 
+              // Convert any active <canvas> elements to data-URL images so charts/drawings mirror too
               const canvasSnapshots = [];
               document.querySelectorAll('canvas').forEach((c) => {
                 try { canvasSnapshots.push(c.toDataURL('image/png')); } catch (e) { canvasSnapshots.push(null); }
@@ -1772,90 +1674,95 @@
                 }
               });
 
-              let headDynamicCss = '';
-              document.querySelectorAll('head style').forEach(st => {
-                headDynamicCss += st.textContent + '\n';
-              });
-
               const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-              const scrollRatio = window.scrollY / maxScroll;
-              const bodyHtml = clone.innerHTML;
-              const bodyClass = document.body.className;
-              const bodyStyle = document.body.getAttribute('style') || '';
-
-              const sig = quickHash(bodyHtml + '|' + bodyClass + '|' + bodyStyle + '|' + JSON.stringify(formStates) + '|' + scrollRatio.toFixed(3));
-              if (!force && sig === lastSentHash) return;
-              lastSentHash = sig;
 
               window.parent.postMessage({
                 source: 'OSC_HTML_GM_EVENT',
                 eventType: 'dom_snapshot',
                 htmlClass: document.documentElement.className || '',
-                htmlStyle: document.documentElement.getAttribute('style') || '',
-                headDynamicCss,
-                bodyHtml,
-                bodyClass,
-                bodyStyle,
-                formStates,
-                scrollRatio
+                bodyHtml: clone.innerHTML,
+                bodyClass: document.body.className,
+                bodyStyle: document.body.getAttribute('style') || '',
+                scrollRatio: window.scrollY / maxScroll
               }, '*');
             }
 
-            function scheduleSnapshot(delay = 40, force = false) {
+            function scheduleSnapshot(delay = 60) {
+              if (!isGM) return;
               clearTimeout(snapshotTimer);
-              snapshotTimer = setTimeout(() => captureDomSnapshot(force), delay);
+              snapshotTimer = setTimeout(captureDomSnapshot, delay);
             }
 
             function startDomObserver() {
-              if (observerStarted || !document.body) return;
+              if (!isGM || observerStarted || !document.body) return;
               observerStarted = true;
-              const observer = new MutationObserver(() => scheduleSnapshot(40));
+              const observer = new MutationObserver(() => scheduleSnapshot(65));
               observer.observe(document.body, {
                 childList: true,
                 subtree: true,
                 attributes: true,
                 characterData: true
               });
-              scheduleSnapshot(60, true);
-              // Heartbeat sync every 400ms so JS timers, progress bars & animations never drift
-              setInterval(() => captureDomSnapshot(false), 400);
+              scheduleSnapshot(100);
             }
 
-            if (document.readyState === 'loading') {
-              document.addEventListener('DOMContentLoaded', startDomObserver);
-            } else {
-              startDomObserver();
-            }
-            window.addEventListener('load', () => {
-              startDomObserver();
-              scheduleSnapshot(100, true);
-            });
-            document.addEventListener('click', () => scheduleSnapshot(30), true);
-            document.addEventListener('input', () => scheduleSnapshot(35), true);
-            document.addEventListener('change', () => scheduleSnapshot(30), true);
-            document.addEventListener('keyup', () => scheduleSnapshot(40), true);
-            document.addEventListener('keydown', () => scheduleSnapshot(45), true);
+            if (isGM) {
+              if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', startDomObserver);
+              } else {
+                startDomObserver();
+              }
+              window.addEventListener('load', () => {
+                startDomObserver();
+                scheduleSnapshot(150);
+              });
+              document.addEventListener('click', () => scheduleSnapshot(45), true);
+              document.addEventListener('input', () => scheduleSnapshot(55), true);
+              document.addEventListener('change', () => scheduleSnapshot(45), true);
+              document.addEventListener('keyup', () => scheduleSnapshot(55), true);
+              document.addEventListener('keydown', () => scheduleSnapshot(65), true);
 
-            let scrollTimeout;
-            window.addEventListener('scroll', function() {
-              clearTimeout(scrollTimeout);
-              scrollTimeout = setTimeout(() => {
-                const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-                window.parent.postMessage({
-                  source: 'OSC_HTML_GM_EVENT',
-                  eventType: 'scroll',
-                  ratio: window.scrollY / maxScroll
-                }, '*');
-                captureDomSnapshot(false);
-              }, 60);
-            }, { passive: true });
+              let scrollTimeout;
+              window.addEventListener('scroll', function() {
+                clearTimeout(scrollTimeout);
+                scrollTimeout = setTimeout(() => {
+                  const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+                  window.parent.postMessage({
+                    source: 'OSC_HTML_GM_EVENT',
+                    eventType: 'scroll',
+                    ratio: window.scrollY / maxScroll
+                  }, '*');
+                }, 80);
+              }, { passive: true });
+            }
+
+            function applySnapshotToStudent(d) {
+              if (!document.body) return;
+              if (typeof d.htmlClass === 'string') document.documentElement.className = d.htmlClass;
+              document.body.className = d.bodyClass || '';
+              if (d.bodyStyle) document.body.setAttribute('style', d.bodyStyle);
+              document.body.innerHTML = d.bodyHtml;
+              if (typeof d.scrollRatio === 'number') {
+                const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+                window.scrollTo({ top: d.scrollRatio * maxScroll, behavior: 'auto' });
+              }
+            }
 
             window.addEventListener('message', function(e) {
               const d = e.data;
               if (!d || d.source !== 'OSC_HTML_SYNC_CMD') return;
 
-              if (d.eventType === 'request_snapshot') {
-                captureDomSnapshot(true);
+              if (d.eventType === 'request_snapshot' && isGM) {
+                captureDomSnapshot();
+              } else if (d.eventType === 'dom_snapshot' && !isGM) {
+                if (document.body) {
+                  applySnapshotToStudent(d);
+                } else {
+                  window.addEventListener('DOMContentLoaded', () => applySnapshotToStudent(d), { once: true });
+                }
+              } else if (d.eventType === 'scroll') {
+                const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+                window.scrollTo({ top: d.ratio * maxScroll, behavior: 'smooth' });
               } else if (d.eventType === 'step') {
                 if (typeof window.goToSlide === 'function') window.goToSlide(d.page - 1);
                 else if (typeof window.showSlide === 'function') window.showSlide(d.page - 1);
@@ -1865,11 +1772,21 @@
                   const key = d.delta >= 0 ? 'ArrowRight' : 'ArrowLeft';
                   document.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
                 }
-                scheduleSnapshot(50, true);
+                if (isGM) scheduleSnapshot(80);
               } else if (d.eventType === 'reset') {
                 location.reload();
               }
             });
+
+            // Tell parent frame that student iframe is ready to receive the latest snapshot immediately
+            if (!isGM) {
+              const notifyReady = () => window.parent.postMessage({ source: 'OSC_STUDENT_IFRAME_READY' }, '*');
+              if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', notifyReady);
+              } else {
+                notifyReady();
+              }
+            }
           })();
         <\/script>
       `;
@@ -1884,7 +1801,6 @@
         return {
           kind: 'html-srcdoc',
           srcdoc: injectHtmlSyncBridge(uploadedHtmlContent),
-          studentSrcdoc: buildStudentMirrorShellHtml(uploadedHtmlContent),
           embedUrl: '',
           page
         };
@@ -2503,7 +2419,7 @@
 
       if (pres.kind === 'html-srcdoc' && pres.srcdoc) {
         iframeEl.removeAttribute('src');
-        iframeEl.srcdoc = isGmFrame ? pres.srcdoc : (pres.studentSrcdoc || pres.srcdoc);
+        iframeEl.srcdoc = pres.srcdoc;
         if (isGmFrame) {
           iframeEl.onload = () => {
             setTimeout(() => {
