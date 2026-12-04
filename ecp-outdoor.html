@@ -1109,14 +1109,28 @@
             <b>Best for Quizzes & Animations:</b> Load your <b>.html Quiz file</b> below OR tap <b>Live Screen Mirror</b> so whatever you click on your screen appears 100% identically on all student phones!
           </p>
 
-          <!-- Option 1: Direct Live Screen Mirror (WebRTC) -->
+          <!-- Mobile HP-to-HP Live Share Tools (Works 100% on Android & iPhone without Laptop!) -->
           <div style="background:#eef2ff; border:1.5px solid #c7d2fe; border-radius:14px; padding:12px; margin-bottom:14px;">
-            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
-              <div>
-                <div style="font-weight:800; font-size:0.88rem; color:#3730a3;">🖥️ Live Screen Mirror (Laptop / Desktop)</div>
-                <div style="font-size:0.76rem; color:#4f46e5;">Stream any open browser tab, Canva, Kahoot, or HTML quiz directly as live video.</div>
-              </div>
-              <button class="btn btn-indigo btn-sm" id="btn-live-screen" onclick="startLiveScreenShare()">📡 Share Screen</button>
+            <div style="font-weight:800; font-size:0.9rem; color:#3730a3; margin-bottom:4px;">📱 HP-to-HP Live Cast (No Laptop Needed!)</div>
+            <div style="font-size:0.76rem; color:#4f46e5; margin-bottom:10px;">
+              Mobile browsers block raw OS screen capture, so use these 2 instant HP-to-HP modes to broadcast straight to all student phones:
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">
+              <label class="btn btn-indigo btn-sm" style="margin:0; cursor:pointer; text-align:center;">
+                🖼️ Cast Photos / Slides
+                <input type="file" id="mobile-image-slides-input" accept="image/*" multiple onchange="loadMobileImageSlides(this)" style="display:none;" />
+              </label>
+              <button type="button" class="btn btn-primary btn-sm" id="btn-mobile-cam" onclick="startMobileCameraShare('environment')">
+                📷 Live Camera / Board
+              </button>
+            </div>
+            <div id="mobile-cam-controls" class="hidden" style="display:flex; gap:6px; margin-top:6px;">
+              <button type="button" class="btn btn-soft btn-sm" style="flex:1;" onclick="flipMobileCamera()">🔄 Flip Front / Back Cam</button>
+              <button type="button" class="btn btn-danger btn-sm" onclick="stopPresentation()">🛑 Stop Cam</button>
+            </div>
+            <div id="desktop-screen-fallback" style="margin-top:8px; padding-top:8px; border-top:1px dashed #c7d2fe; display:flex; align-items:center; justify-content:space-between; gap:8px;">
+              <span style="font-size:0.74rem; color:#4338ca;">Using a Laptop? Stream browser tab directly:</span>
+              <button type="button" class="btn btn-soft btn-sm" id="btn-live-screen" onclick="startLiveScreenShare()">🖥️ Tab Mirror</button>
             </div>
           </div>
 
@@ -1175,6 +1189,7 @@
           </div>
           <div class="presentation-frame-wrap">
             <iframe id="coach-pres-iframe" allowfullscreen></iframe>
+            <img id="coach-pres-img" alt="Slide Preview" style="display:none; width:100%; height:100%; object-fit:contain; background:#000;" />
             <video id="coach-screen-video" autoplay playsinline muted style="display:none; width:100%; height:100%; object-fit:contain; background:#000;"></video>
           </div>
         </div>
@@ -1279,6 +1294,7 @@
         <div class="presentation-frame-wrap">
           <div class="preview-shield"></div>
           <iframe id="student-pres-iframe" sandbox="allow-scripts allow-same-origin" allowfullscreen></iframe>
+          <img id="student-pres-img" alt="Coach Slide" style="display:none; width:100%; height:100%; object-fit:contain; background:#000;" />
           <video id="student-screen-video" autoplay playsinline muted style="display:none; width:100%; height:100%; object-fit:contain; background:#000;"></video>
         </div>
       </div>
@@ -1437,6 +1453,10 @@
        2. INITIALIZATION & URL PARAMS
        ========================================================================== */
     window.addEventListener('DOMContentLoaded', () => {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+        const fb = document.getElementById('desktop-screen-fallback');
+        if (fb) fb.classList.add('hidden');
+      }
       const params = new URLSearchParams(window.location.search);
       const urlRoom = params.get('room');
       if (urlRoom) {
@@ -2148,6 +2168,8 @@
     let latestHtmlSnapshot = null;
     let localScreenStream = null;
     let activeMediaCalls = {};
+    let mobileSlideImages = []; // Array of compressed DataURL images for HP-to-HP Photo/Screenshot Slide Deck
+    let currentCamFacing = 'environment';
 
     // Cache latest DOM snapshot so late-joining students immediately see the exact current quiz question!
     window.addEventListener('message', (event) => {
@@ -2157,6 +2179,119 @@
         }
       }
     });
+
+    function compressImageFileToDataUrl(file, maxWidth = 1080, quality = 0.78) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            const scale = Math.min(1, maxWidth / img.width);
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function loadMobileImageSlides(input) {
+      const files = Array.from(input.files || []);
+      if (!files.length) return;
+      showToast(`Processing ${files.length} slide image(s)...`, 'info');
+      mobileSlideImages = [];
+      for (const f of files) {
+        const dataUrl = await compressImageFileToDataUrl(f);
+        mobileSlideImages.push(dataUrl);
+      }
+
+      currentPresPage = 1;
+      latestHtmlSnapshot = null;
+      const title = document.getElementById('slide-title-input').value.trim() || `Photo Slides (${mobileSlideImages.length})`;
+      document.getElementById('gm-page-jump').value = 1;
+      document.getElementById('gm-sync-badge').textContent = `Slide 1 / ${mobileSlideImages.length}`;
+
+      activePresentation = {
+        title,
+        kind: 'image-deck',
+        page: 1,
+        totalPages: mobileSlideImages.length,
+        imageData: mobileSlideImages[0]
+      };
+
+      const card = document.getElementById('coach-presentation-card');
+      const iframe = document.getElementById('coach-pres-iframe');
+      document.getElementById('coach-pres-title').textContent = `🖼️ ${title} (1/${mobileSlideImages.length})`;
+      applyPresentationToFrame(iframe, activePresentation, true);
+
+      card.classList.add('active');
+      document.getElementById('btn-stop-slide').classList.remove('hidden');
+      document.getElementById('gm-remote-control-card').classList.remove('hidden');
+
+      broadcastToAll({
+        type: 'PRESENTATION_START',
+        presentation: activePresentation
+      });
+      showToast(`🖼️ Casting ${mobileSlideImages.length} slide(s) to all student phones!`, 'success');
+    }
+
+    async function startMobileCameraShare(facingMode = 'environment') {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showToast('Camera access is not supported on this browser.', 'danger');
+        return;
+      }
+      try {
+        if (localScreenStream) {
+          localScreenStream.getTracks().forEach(t => t.stop());
+        }
+        currentCamFacing = facingMode;
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: facingMode }, width: { ideal: 1280 }, height: { ideal: 720 } },
+          audio: false
+        });
+        localScreenStream = stream;
+        activePresentation = {
+          title: document.getElementById('slide-title-input').value.trim() || 'Coach Live Camera',
+          kind: 'webrtc-screen',
+          page: 1
+        };
+
+        const card = document.getElementById('coach-presentation-card');
+        const iframe = document.getElementById('coach-pres-iframe');
+        const video = document.getElementById('coach-screen-video');
+        const imgEl = document.getElementById('coach-pres-img');
+        iframe.style.display = 'none';
+        if (imgEl) imgEl.style.display = 'none';
+        video.style.display = 'block';
+        video.srcObject = stream;
+
+        document.getElementById('coach-pres-title').textContent = `📷 ${activePresentation.title} (Live HP Cam)`;
+        card.classList.add('active');
+        document.getElementById('btn-stop-slide').classList.remove('hidden');
+        document.getElementById('mobile-cam-controls').classList.remove('hidden');
+
+        Object.values(students).forEach(st => {
+          if (st.online && st.conn && st.conn.open) {
+            st.conn.send({ type: 'PRESENTATION_START', presentation: activePresentation });
+            callStudentWithScreenStream(st.conn.peer, st.deviceId);
+          }
+        });
+
+        showToast('📷 Live HP camera is streaming to all student phones!', 'success');
+      } catch (err) {
+        showToast('Camera permission denied or unavailable.', 'danger');
+      }
+    }
+
+    function flipMobileCamera() {
+      const nextFacing = currentCamFacing === 'environment' ? 'user' : 'environment';
+      startMobileCameraShare(nextFacing);
+    }
 
     async function startLiveScreenShare() {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
@@ -2242,13 +2377,34 @@
       const videoEl = isGmFrame
         ? document.getElementById('coach-screen-video')
         : document.getElementById('student-screen-video');
+      const imgEl = isGmFrame
+        ? document.getElementById('coach-pres-img')
+        : document.getElementById('student-pres-img');
 
       if (pres.kind === 'webrtc-screen') {
         iframeEl.style.display = 'none';
+        if (imgEl) imgEl.style.display = 'none';
         if (videoEl) videoEl.style.display = 'block';
         return;
       }
 
+      if (pres.kind === 'image-deck' && pres.imageData) {
+        iframeEl.style.display = 'none';
+        if (videoEl) {
+          videoEl.style.display = 'none';
+          videoEl.srcObject = null;
+        }
+        if (imgEl) {
+          imgEl.src = pres.imageData;
+          imgEl.style.display = 'block';
+        }
+        return;
+      }
+
+      if (imgEl) {
+        imgEl.style.display = 'none';
+        imgEl.removeAttribute('src');
+      }
       if (videoEl) {
         videoEl.style.display = 'none';
         videoEl.srcObject = null;
@@ -2361,7 +2517,31 @@
 
     function gmJumpPresentation(targetPage, delta = 1) {
       if (!activePresentation) return;
-      const pageNum = Math.max(1, parseInt(targetPage, 10) || 1);
+      let pageNum = Math.max(1, parseInt(targetPage, 10) || 1);
+
+      if (activePresentation.kind === 'image-deck' && mobileSlideImages.length > 0) {
+        pageNum = Math.min(mobileSlideImages.length, pageNum);
+        currentPresPage = pageNum;
+        document.getElementById('gm-page-jump').value = pageNum;
+        document.getElementById('gm-sync-badge').textContent = `Slide ${pageNum} / ${mobileSlideImages.length}`;
+        document.getElementById('coach-pres-title').textContent = `🖼️ ${activePresentation.title} (${pageNum}/${mobileSlideImages.length})`;
+
+        activePresentation = {
+          ...activePresentation,
+          page: pageNum,
+          totalPages: mobileSlideImages.length,
+          imageData: mobileSlideImages[pageNum - 1]
+        };
+
+        const gmFrame = document.getElementById('coach-pres-iframe');
+        applyPresentationToFrame(gmFrame, activePresentation, true);
+        broadcastToAll({
+          type: 'PRESENTATION_SYNC_PAGE',
+          presentation: activePresentation
+        });
+        return;
+      }
+
       currentPresPage = pageNum;
       document.getElementById('gm-page-jump').value = pageNum;
       document.getElementById('gm-sync-badge').textContent = `Slide / Page ${pageNum}`;
@@ -2442,11 +2622,17 @@
       iframe.removeAttribute('srcdoc');
       iframe.src = '';
       iframe.style.display = 'block';
+      const img = document.getElementById('coach-pres-img');
+      if (img) {
+        img.style.display = 'none';
+        img.removeAttribute('src');
+      }
       const video = document.getElementById('coach-screen-video');
       if (video) {
         video.style.display = 'none';
         video.srcObject = null;
       }
+      document.getElementById('mobile-cam-controls').classList.add('hidden');
       document.getElementById('btn-stop-slide').classList.add('hidden');
       document.getElementById('gm-remote-control-card').classList.add('hidden');
 
@@ -3271,11 +3457,16 @@
     function hidePresentationOnStudent() {
       const card = document.getElementById('student-presentation-card');
       const iframe = document.getElementById('student-pres-iframe');
+      const img = document.getElementById('student-pres-img');
       const video = document.getElementById('student-screen-video');
       card.classList.remove('active', 'fullscreen');
       iframe.removeAttribute('srcdoc');
       iframe.src = '';
       iframe.style.display = 'block';
+      if (img) {
+        img.style.display = 'none';
+        img.removeAttribute('src');
+      }
       if (video) {
         video.style.display = 'none';
         video.srcObject = null;
