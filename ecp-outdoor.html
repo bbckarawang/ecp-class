@@ -1011,27 +1011,38 @@
         </div>
       </div>
 
-      <!-- TAB B: PRESENTATION (GOOGLE SLIDES / PDF / INTERACTIVE HTML SHARE SCREEN) -->
+      <!-- TAB B: PRESENTATION (INTERACTIVE QUIZ HTML / LIVE SCREEN / SLIDES / PDF) -->
       <div id="ctab-slides" class="hidden">
         <div class="card">
-          <h3 style="font-size:1.05rem; margin-bottom:4px;">📽️ Share Slides, PDF, or Interactive HTML</h3>
+          <h3 style="font-size:1.05rem; margin-bottom:4px;">📽️ Share Quiz HTML, Live Screen, or Slides</h3>
           <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:14px;">
-            Paste a <b>Google Slides</b>, <b>PDF</b>, or <b>Interactive HTML</b> link — or choose a local <b>.html</b> file so every click, animation, slide, and page syncs live to all student screens!
+            <b>Best for Quizzes & Animations:</b> Load your <b>.html Quiz file</b> below OR tap <b>Live Screen Mirror</b> so whatever you click on your screen appears 100% identically on all student phones!
           </p>
 
-          <div class="form-group">
-            <label>Topic Title (Optional)</label>
-            <input type="text" id="slide-title-input" placeholder="e.g., Lesson 4: Ordering Food" maxlength="40" />
+          <!-- Option 1: Direct Live Screen Mirror (WebRTC) -->
+          <div style="background:#eef2ff; border:1.5px solid #c7d2fe; border-radius:14px; padding:12px; margin-bottom:14px;">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+              <div>
+                <div style="font-weight:800; font-size:0.88rem; color:#3730a3;">🖥️ Live Screen Mirror (Laptop / Desktop)</div>
+                <div style="font-size:0.76rem; color:#4f46e5;">Stream any open browser tab, Canva, Kahoot, or HTML quiz directly as live video.</div>
+              </div>
+              <button class="btn btn-indigo btn-sm" id="btn-live-screen" onclick="startLiveScreenShare()">📡 Share Screen</button>
+            </div>
           </div>
 
           <div class="form-group">
-            <label>Link URL (Google Slides / PDF / Interactive HTML)</label>
+            <label>1. Load Local Interactive HTML Quiz (.html) — Works on HP & Laptop</label>
+            <input type="file" id="slide-html-file" accept=".html,.htm,text/html" onchange="loadLocalHtmlPresentation(this)" style="font-size:0.85rem; padding:9px; border:2px dashed var(--primary); border-radius:12px; width:100%; background:#f0fdfa;" />
+          </div>
+
+          <div class="form-group">
+            <label>2. Or Paste Link (Google Slides / PDF / Public HTML)</label>
             <input type="url" id="slide-url-input" placeholder="https://docs.google.com/presentation/d/... or .html / .pdf" />
           </div>
 
           <div class="form-group">
-            <label>Or Load Local Interactive HTML File (.html)</label>
-            <input type="file" id="slide-html-file" accept=".html,.htm" onchange="loadLocalHtmlPresentation(this)" style="font-size:0.85rem; padding:9px; border:2px dashed var(--border); border-radius:12px; width:100%; background:var(--surface-soft);" />
+            <label>Topic Title (Optional)</label>
+            <input type="text" id="slide-title-input" placeholder="e.g., Quiz Round 1" maxlength="40" />
           </div>
 
           <div style="display:flex; gap:8px;">
@@ -1040,14 +1051,14 @@
           </div>
         </div>
 
-        <!-- GM Remote Control Bar for Slide / PDF Page / HTML Animation Step -->
+        <!-- GM Remote Control Bar for Slide / PDF Page / HTML Quiz Sync -->
         <div class="card hidden" id="gm-remote-control-card" style="border:2px solid var(--primary); background:#f0fdfa;">
           <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
             <span style="font-size:0.82rem; font-weight:800; color:var(--primary-dark);">🎮 GM LIVE SYNC CONTROLLER</span>
-            <span id="gm-sync-badge" style="font-size:0.78rem; font-weight:800; background:var(--primary); color:#fff; padding:3px 9px; border-radius:99px;">Slide / Page 1</span>
+            <span id="gm-sync-badge" style="font-size:0.78rem; font-weight:800; background:var(--primary); color:#fff; padding:3px 9px; border-radius:99px;">Live Sync</span>
           </div>
           <p style="font-size:0.78rem; color:var(--text-muted); margin-bottom:10px;">
-            Use these controls to move Google Slides, PDF pages, or HTML animations simultaneously on every student's phone (for local .html files, clicking directly inside your preview also syncs automatically!).
+            Operate your HTML Quiz directly inside the preview box below — every click, question change, and answer reveal mirrors automatically to all students! Use <b>Force Resync</b> if a student joins late.
           </p>
           <div style="display:grid; grid-template-columns:1fr auto 1fr; gap:8px; align-items:center; margin-bottom:8px;">
             <button class="btn btn-soft btn-sm" onclick="gmStepPresentation(-1)">⬅️ Prev</button>
@@ -1058,15 +1069,15 @@
             <button class="btn btn-primary btn-sm" onclick="gmStepPresentation(1)">Next ➡️</button>
           </div>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
-            <button class="btn btn-indigo btn-sm" style="flex:1;" onclick="gmTriggerHtmlAction('next')">🎬 Trigger HTML Next / Anim</button>
-            <button class="btn btn-soft btn-sm" onclick="gmTriggerHtmlAction('reset')">🔄 Reset Start</button>
+            <button class="btn btn-indigo btn-sm" style="flex:1;" onclick="gmForceResyncHtml()">🔄 Force Sync Student View</button>
+            <button class="btn btn-soft btn-sm" onclick="gmTriggerHtmlAction('reset')">⏮️ Reset Quiz</button>
           </div>
         </div>
 
-        <!-- Coach Live Preview of Shared Slide -->
+        <!-- Coach Live Preview of Shared Slide / Quiz / Screen -->
         <div class="presentation-card" id="coach-presentation-card">
           <div class="presentation-header">
-            <span style="font-size:0.82rem; font-weight:700;" id="coach-pres-title">📽️ Live Preview</span>
+            <span style="font-size:0.82rem; font-weight:700;" id="coach-pres-title">📽️ GM Control Screen</span>
             <div style="display:flex; gap:6px;">
               <button class="btn btn-soft btn-sm" onclick="toggleFullscreen('coach-presentation-card')">⛶ Fullscreen</button>
               <button class="btn btn-danger btn-sm" onclick="stopPresentation()">✖ Close</button>
@@ -1074,6 +1085,7 @@
           </div>
           <div class="presentation-frame-wrap">
             <iframe id="coach-pres-iframe" allowfullscreen></iframe>
+            <video id="coach-screen-video" autoplay playsinline muted style="display:none; width:100%; height:100%; object-fit:contain; background:#000;"></video>
           </div>
         </div>
       </div>
@@ -1177,6 +1189,7 @@
         <div class="presentation-frame-wrap">
           <div class="preview-shield"></div>
           <iframe id="student-pres-iframe" sandbox="allow-scripts allow-same-origin" allowfullscreen></iframe>
+          <video id="student-screen-video" autoplay playsinline muted style="display:none; width:100%; height:100%; object-fit:contain; background:#000;"></video>
         </div>
       </div>
 
@@ -1240,15 +1253,18 @@
         <button class="btn btn-accent btn-sm" onclick="openPanicModal()">🆘 How do you say...?</button>
       </div>
 
-      <!-- Student Private Chat with Coach -->
-      <div class="chat-box" style="height: 310px;">
-        <div class="chat-header">
-          <span>🔒 Private Chat with Coach</span>
-          <span style="font-size:0.75rem; color:var(--text-muted);">Only Coach sees your messages</span>
+      <!-- Student Chat (Public to All Phones OR Private to Coach Only) -->
+      <div class="chat-box" style="height: 350px;">
+        <div class="chat-header" style="flex-wrap:wrap; gap:6px;">
+          <span id="student-chat-mode-label">📢 Send to Everyone</span>
+          <select id="student-recipient-select" onchange="updateStudentChatModeLabel()" style="width:auto; padding:5px 10px; font-size:0.78rem; border-radius:10px; font-weight:700;">
+            <option value="ALL">📢 All Phones (Everyone)</option>
+            <option value="COACH">🔒 Private (GM / Coach Only)</option>
+          </select>
         </div>
         <div class="chat-messages" id="student-chat-messages">
           <div style="text-align:center; color:var(--text-muted); font-size:0.84rem; margin-top:30px;">
-            Say hello or send any emoji from your keyboard for Speaking Prompts! 🎭
+            Choose <b>All Phones</b> to show emojis/messages to everyone, or <b>Private (GM Only)</b>! 🎭
           </div>
         </div>
         <div class="quick-emojis">
@@ -1498,43 +1514,72 @@
     }
 
     function injectHtmlSyncBridge(rawHtml) {
+      // Injects a dual-mode sync bridge (Event Mirror + Live DOM/Form/Scroll Snapshot)
+      // so ANY interactive HTML quiz operated by GM renders identically on every student's screen!
       const bridgeScript = `
         <script>
           (function() {
             const isGM = window.name === 'gm-pres-frame';
-            function getSelector(el) {
-              if (!el || el === document.body) return 'body';
-              if (el.id) return '#' + CSS.escape(el.id);
-              const path = [];
-              while (el && el.nodeType === 1 && el !== document.body) {
-                let idx = 1, sib = el.previousElementSibling;
-                while (sib) { if (sib.tagName === el.tagName) idx++; sib = sib.previousElementSibling; }
-                path.unshift(el.tagName.toLowerCase() + ':nth-of-type(' + idx + ')');
-                el = el.parentElement;
-              }
-              return path.join(' > ');
-            }
-            if (isGM) {
-              document.addEventListener('click', function(e) {
-                const target = e.target.closest('button, a, [onclick], [data-slide], [data-step], .btn, .next, .prev, input, select') || e.target;
-                window.parent.postMessage({
-                  source: 'OSC_HTML_GM_EVENT',
-                  eventType: 'click',
-                  selector: getSelector(target),
-                  hash: location.hash
-                }, '*');
-              }, true);
-              document.addEventListener('keydown', function(e) {
-                if (['ArrowRight','ArrowLeft','ArrowUp','ArrowDown','Space','Enter'].includes(e.key)) {
-                  window.parent.postMessage({
-                    source: 'OSC_HTML_GM_EVENT',
-                    eventType: 'keydown',
-                    key: e.key,
-                    code: e.code,
-                    keyCode: e.keyCode
-                  }, '*');
+            let snapshotTimer = null;
+
+            function captureDomSnapshot() {
+              if (!isGM || !document.body) return;
+              // Sync form input values/checked states into attributes before cloning
+              document.querySelectorAll('input, textarea, select').forEach(el => {
+                if (el.type === 'checkbox' || el.type === 'radio') {
+                  if (el.checked) el.setAttribute('checked', 'checked');
+                  else el.removeAttribute('checked');
+                } else if (el.tagName === 'SELECT') {
+                  Array.from(el.options).forEach(opt => {
+                    if (opt.selected) opt.setAttribute('selected', 'selected');
+                    else opt.removeAttribute('selected');
+                  });
+                } else {
+                  el.setAttribute('value', el.value);
                 }
-              }, true);
+              });
+
+              const clone = document.body.cloneNode(true);
+              // Strip script tags from snapshot so re-inserting doesn't re-run init scripts
+              clone.querySelectorAll('script').forEach(s => s.remove());
+              const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+
+              window.parent.postMessage({
+                source: 'OSC_HTML_GM_EVENT',
+                eventType: 'dom_snapshot',
+                bodyHtml: clone.innerHTML,
+                bodyClass: document.body.className,
+                bodyStyle: document.body.getAttribute('style') || '',
+                scrollRatio: window.scrollY / maxScroll
+              }, '*');
+            }
+
+            function scheduleSnapshot(delay = 60) {
+              if (!isGM) return;
+              clearTimeout(snapshotTimer);
+              snapshotTimer = setTimeout(captureDomSnapshot, delay);
+            }
+
+            if (isGM) {
+              window.addEventListener('load', () => scheduleSnapshot(120));
+              document.addEventListener('click', () => scheduleSnapshot(50), true);
+              document.addEventListener('input', () => scheduleSnapshot(60), true);
+              document.addEventListener('change', () => scheduleSnapshot(50), true);
+              document.addEventListener('keyup', () => scheduleSnapshot(60), true);
+
+              // Watch ANY DOM mutation (quiz question change, timer, score update, CSS class highlight)
+              const observer = new MutationObserver(() => scheduleSnapshot(70));
+              window.addEventListener('DOMContentLoaded', () => {
+                if (document.body) {
+                  observer.observe(document.body, {
+                    childList: true,
+                    subtree: true,
+                    attributes: true,
+                    characterData: true
+                  });
+                }
+              });
+
               let scrollTimeout;
               window.addEventListener('scroll', function() {
                 clearTimeout(scrollTimeout);
@@ -1548,15 +1593,21 @@
                 }, 80);
               }, { passive: true });
             }
+
             window.addEventListener('message', function(e) {
               const d = e.data;
               if (!d || d.source !== 'OSC_HTML_SYNC_CMD') return;
-              if (d.eventType === 'click' && d.selector) {
-                const el = document.querySelector(d.selector);
-                if (el) el.click();
-              } else if (d.eventType === 'keydown') {
-                document.dispatchEvent(new KeyboardEvent('keydown', { key: d.key, code: d.code, keyCode: d.keyCode, bubbles: true }));
-                window.dispatchEvent(new KeyboardEvent('keydown', { key: d.key, code: d.code, keyCode: d.keyCode, bubbles: true }));
+
+              if (d.eventType === 'request_snapshot' && isGM) {
+                captureDomSnapshot();
+              } else if (d.eventType === 'dom_snapshot' && !isGM && document.body) {
+                document.body.className = d.bodyClass || '';
+                if (d.bodyStyle) document.body.setAttribute('style', d.bodyStyle);
+                document.body.innerHTML = d.bodyHtml;
+                if (typeof d.scrollRatio === 'number') {
+                  const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+                  window.scrollTo({ top: d.scrollRatio * maxScroll, behavior: 'auto' });
+                }
               } else if (d.eventType === 'scroll') {
                 const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
                 window.scrollTo({ top: d.ratio * maxScroll, behavior: 'smooth' });
@@ -1569,11 +1620,9 @@
                   const key = d.delta >= 0 ? 'ArrowRight' : 'ArrowLeft';
                   document.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
                 }
+                if (isGM) scheduleSnapshot(80);
               } else if (d.eventType === 'reset') {
-                location.hash = '';
-                window.scrollTo(0, 0);
-                if (typeof window.goToSlide === 'function') window.goToSlide(0);
-                else if (typeof window.showSlide === 'function') window.showSlide(0);
+                location.reload();
               }
             });
           })();
@@ -1728,6 +1777,8 @@
           handleStudentJoinRequest(conn, data);
         } else if (data.type === 'CHAT_TO_COACH') {
           handleIncomingStudentChat(data);
+        } else if (data.type === 'CHAT_PUBLIC_FROM_STUDENT') {
+          handleIncomingPublicStudentChat(data);
         } else if (data.type === 'STUDENT_LEAVING') {
           markStudentOffline(data.deviceId, true);
         } else if (data.type === 'POINT_STUDENT') {
@@ -1789,6 +1840,10 @@
         joinedAt: existingById ? existingById.joinedAt : Date.now()
       };
 
+      const presToSend = activePresentation
+        ? { ...activePresentation, latestSnapshot: latestHtmlSnapshot }
+        : null;
+
       conn.send({
         type: 'JOIN_ACCEPTED',
         roomCode,
@@ -1796,10 +1851,14 @@
         isRejoin,
         timerRemaining,
         pointFriendActive,
-        activePresentation,
+        activePresentation: presToSend,
         buzzerState,
         onlineStudents: getOnlineStudentsList()
       });
+
+      if (localScreenStream) {
+        setTimeout(() => callStudentWithScreenStream(conn.peer, deviceId), 400);
+      }
 
       updateCoachStudentUI();
       syncRosterToAllStudents();
@@ -1908,14 +1967,114 @@
       badge.classList.toggle('show', unreadMessages > 0);
     }
 
-    /* --- Presentation Sharing & Live GM Sync Control (Coach) --- */
+    /* --- Presentation Sharing, Live Screen Mirror & Live GM Sync Control (Coach) --- */
     let currentPresPage = 1;
+    let latestHtmlSnapshot = null;
+    let localScreenStream = null;
+    let activeMediaCalls = {};
+
+    // Cache latest DOM snapshot so late-joining students immediately see the exact current quiz question!
+    window.addEventListener('message', (event) => {
+      if (role === 'coach' && event.data && event.data.source === 'OSC_HTML_GM_EVENT') {
+        if (event.data.eventType === 'dom_snapshot') {
+          latestHtmlSnapshot = event.data;
+        }
+      }
+    });
+
+    async function startLiveScreenShare() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+        showToast('Live Screen Share is only supported on Desktop/Laptop browsers. On phones, use Load Local HTML File!', 'warn');
+        return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getDisplayMedia({
+          video: { frameRate: 15 },
+          audio: false
+        });
+        localScreenStream = stream;
+        activePresentation = {
+          title: document.getElementById('slide-title-input').value.trim() || 'Live Screen Share',
+          kind: 'webrtc-screen',
+          page: 1
+        };
+
+        const card = document.getElementById('coach-presentation-card');
+        const iframe = document.getElementById('coach-pres-iframe');
+        const video = document.getElementById('coach-screen-video');
+        iframe.style.display = 'none';
+        video.style.display = 'block';
+        video.srcObject = stream;
+
+        document.getElementById('coach-pres-title').textContent = `🖥️ ${activePresentation.title} (Live Mirror)`;
+        card.classList.add('active');
+        document.getElementById('btn-stop-slide').classList.remove('hidden');
+
+        // Call every online student via PeerJS media stream
+        Object.values(students).forEach(st => {
+          if (st.online && st.conn && st.conn.open) {
+            st.conn.send({ type: 'PRESENTATION_START', presentation: activePresentation });
+            callStudentWithScreenStream(st.conn.peer, st.deviceId);
+          }
+        });
+
+        stream.getVideoTracks()[0].onended = () => {
+          stopPresentation();
+        };
+
+        showToast('🖥️ Live screen is streaming to all students!', 'success');
+      } catch (err) {
+        showToast('Screen share cancelled or blocked by browser.', 'warn');
+      }
+    }
+
+    function callStudentWithScreenStream(studentPeerId, deviceId) {
+      if (!localScreenStream || !peer) return;
+      try {
+        const call = peer.call(studentPeerId, localScreenStream);
+        activeMediaCalls[deviceId] = call;
+      } catch (e) {}
+    }
+
+    function gmForceResyncHtml() {
+      const gmFrame = document.getElementById('coach-pres-iframe');
+      if (gmFrame && gmFrame.contentWindow) {
+        gmFrame.contentWindow.postMessage({ source: 'OSC_HTML_SYNC_CMD', eventType: 'request_snapshot' }, '*');
+        showToast('🔄 Synced latest quiz screen to all students!', 'success');
+      }
+    }
 
     function applyPresentationToFrame(iframeEl, pres, isGmFrame = false) {
+      const videoEl = isGmFrame
+        ? document.getElementById('coach-screen-video')
+        : document.getElementById('student-screen-video');
+
+      if (pres.kind === 'webrtc-screen') {
+        iframeEl.style.display = 'none';
+        if (videoEl) videoEl.style.display = 'block';
+        return;
+      }
+
+      if (videoEl) {
+        videoEl.style.display = 'none';
+        videoEl.srcObject = null;
+      }
+      iframeEl.style.display = 'block';
+
       if (isGmFrame) iframeEl.name = 'gm-pres-frame';
       if (pres.kind === 'html-srcdoc' && pres.srcdoc) {
         iframeEl.removeAttribute('src');
         iframeEl.srcdoc = pres.srcdoc;
+        if (!isGmFrame && pres.latestSnapshot) {
+          iframeEl.onload = () => {
+            if (iframeEl.contentWindow) {
+              iframeEl.contentWindow.postMessage({
+                ...pres.latestSnapshot,
+                source: 'OSC_HTML_SYNC_CMD'
+              }, '*');
+            }
+          };
+        }
       } else {
         iframeEl.removeAttribute('srcdoc');
         iframeEl.src = 'about:blank';
@@ -2040,12 +2199,26 @@
     }
 
     function stopPresentation() {
+      if (localScreenStream) {
+        localScreenStream.getTracks().forEach(t => t.stop());
+        localScreenStream = null;
+      }
+      Object.values(activeMediaCalls).forEach(c => { try { c.close(); } catch (e) {} });
+      activeMediaCalls = {};
+      latestHtmlSnapshot = null;
       activePresentation = null;
+
       const card = document.getElementById('coach-presentation-card');
       card.classList.remove('active', 'fullscreen');
       const iframe = document.getElementById('coach-pres-iframe');
       iframe.removeAttribute('srcdoc');
       iframe.src = '';
+      iframe.style.display = 'block';
+      const video = document.getElementById('coach-screen-video');
+      if (video) {
+        video.style.display = 'none';
+        video.srcObject = null;
+      }
       document.getElementById('btn-stop-slide').classList.add('hidden');
       document.getElementById('gm-remote-control-card').classList.add('hidden');
 
@@ -2411,7 +2584,7 @@
       const { deviceId, senderName, text, isPanicHelp } = data;
       appendChatMessage('coach-chat-messages', {
         direction: 'incoming',
-        sender: isPanicHelp ? `🆘 ${senderName} (Vocabulary Help)` : senderName,
+        sender: isPanicHelp ? `🆘 ${senderName} (Vocabulary Help)` : `🔒 ${senderName} (Private to GM)`,
         text,
         isPanicHelp,
         replyTargetId: deviceId
@@ -2422,8 +2595,32 @@
       } else if (activeCoachTab !== 'chat') {
         unreadMessages++;
         updateUnreadBadge();
-        showToast(`💬 ${senderName}: ${text}`, 'info');
+        showToast(`🔒 ${senderName}: ${text}`, 'info');
       }
+    }
+
+    function handleIncomingPublicStudentChat(data) {
+      const { deviceId, senderName, text } = data;
+      // Show on Coach's inbox too
+      appendChatMessage('coach-chat-messages', {
+        direction: 'incoming',
+        sender: `📢 ${senderName} (To All)`,
+        text,
+        replyTargetId: deviceId
+      });
+
+      if (activeCoachTab !== 'chat') {
+        unreadMessages++;
+        updateUnreadBadge();
+      }
+      showToast(`📢 ${senderName}: ${text}`, 'indigo');
+
+      // Relay to all OTHER online students
+      broadcastToAll({
+        type: 'PUBLIC_CHAT_RELAY',
+        senderName,
+        text
+      }, deviceId);
     }
 
     function coachSendEmoji(emoji) {
@@ -2516,6 +2713,19 @@
       }
 
       peer = new Peer(PEER_CONFIG);
+
+      peer.on('call', (call) => {
+        call.answer();
+        call.on('stream', (remoteStream) => {
+          const card = document.getElementById('student-presentation-card');
+          const iframe = document.getElementById('student-pres-iframe');
+          const video = document.getElementById('student-screen-video');
+          iframe.style.display = 'none';
+          video.style.display = 'block';
+          video.srcObject = remoteStream;
+          card.classList.add('active');
+        });
+      });
 
       peer.on('open', () => {
         const hostId = APP_PREFIX + roomCode;
@@ -2749,6 +2959,15 @@
           });
           if (navigator.vibrate) navigator.vibrate(50);
           break;
+
+        case 'PUBLIC_CHAT_RELAY':
+          appendChatMessage('student-chat-messages', {
+            direction: 'incoming',
+            sender: `📢 ${data.senderName}`,
+            text: data.text
+          });
+          if (navigator.vibrate) navigator.vibrate(40);
+          break;
       }
     }
 
@@ -2817,9 +3036,15 @@
     function hidePresentationOnStudent() {
       const card = document.getElementById('student-presentation-card');
       const iframe = document.getElementById('student-pres-iframe');
+      const video = document.getElementById('student-screen-video');
       card.classList.remove('active', 'fullscreen');
       iframe.removeAttribute('srcdoc');
       iframe.src = '';
+      iframe.style.display = 'block';
+      if (video) {
+        video.style.display = 'none';
+        video.srcObject = null;
+      }
     }
 
     function renderPointFriendGrid(isActive, onlineStudents) {
@@ -2950,25 +3175,46 @@
       showToast('Sent quietly to your Coach!', 'success');
     }
 
+    function updateStudentChatModeLabel() {
+      const mode = document.getElementById('student-recipient-select').value;
+      const label = document.getElementById('student-chat-mode-label');
+      label.textContent = mode === 'ALL' ? '📢 Send to Everyone' : '🔒 Private (GM Only)';
+    }
+
     function sendStudentPayload(text, isPanicHelp) {
       if (!coachConn || !coachConn.open) {
         showToast('You are offline. Tap Reconnect first!', 'danger');
         return;
       }
 
-      coachConn.send({
-        type: 'CHAT_TO_COACH',
-        deviceId: myDeviceId,
-        senderName: myStudentName,
-        text,
-        isPanicHelp
-      });
+      const recipientMode = isPanicHelp ? 'COACH' : document.getElementById('student-recipient-select').value;
 
-      appendChatMessage('student-chat-messages', {
-        direction: 'outgoing',
-        sender: isPanicHelp ? '🆘 Asked Coach' : 'You',
-        text
-      });
+      if (recipientMode === 'ALL') {
+        coachConn.send({
+          type: 'CHAT_PUBLIC_FROM_STUDENT',
+          deviceId: myDeviceId,
+          senderName: myStudentName,
+          text
+        });
+        appendChatMessage('student-chat-messages', {
+          direction: 'outgoing',
+          sender: 'You (To All Phones)',
+          text
+        });
+      } else {
+        coachConn.send({
+          type: 'CHAT_TO_COACH',
+          deviceId: myDeviceId,
+          senderName: myStudentName,
+          text,
+          isPanicHelp
+        });
+        appendChatMessage('student-chat-messages', {
+          direction: 'outgoing',
+          sender: isPanicHelp ? '🆘 Asked Coach' : 'You (Private to GM)',
+          text
+        });
+      }
     }
 
     /* ==========================================================================
