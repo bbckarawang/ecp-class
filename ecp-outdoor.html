@@ -188,7 +188,7 @@
     .btn-outline { background: transparent; border: 2px solid var(--border); color: var(--text); }
     .btn-sm { padding: 8px 12px; font-size: 0.82rem; border-radius: 10px; }
 
-    input[type="text"], input[type="url"], input[type="number"], select {
+    input[type="text"], input[type="password"], input[type="url"], input[type="number"], select {
       width: 100%;
       padding: 13px 15px;
       border-radius: 14px;
@@ -936,6 +936,13 @@
           <div class="form-group">
             <label>Coach Name</label>
             <input type="text" id="coach-name" value="Coach" maxlength="18" />
+          </div>
+          <div class="form-group">
+            <label>Coach Password</label>
+            <div style="position:relative; display:flex; align-items:center;">
+              <input type="password" id="coach-password" placeholder="Enter Coach password" autocomplete="off" onkeydown="if(event.key==='Enter') createAsCoach()" style="padding-right:46px;" />
+              <button type="button" onclick="toggleCoachPasswordVisibility()" aria-label="Show or hide password" style="position:absolute; right:10px; background:none; border:none; font-size:1.15rem; cursor:pointer; padding:4px;" id="btn-toggle-coach-pw">👁️</button>
+            </div>
           </div>
           <div class="form-group">
             <label>Custom Room Code (Optional)</label>
@@ -1866,7 +1873,28 @@
       return code;
     }
 
+    const COACH_ACCESS_PASS = 'Pertiwi123';
+
+    function toggleCoachPasswordVisibility() {
+      const pwInput = document.getElementById('coach-password');
+      const toggleBtn = document.getElementById('btn-toggle-coach-pw');
+      if (pwInput.type === 'password') {
+        pwInput.type = 'text';
+        toggleBtn.textContent = '🙈';
+      } else {
+        pwInput.type = 'password';
+        toggleBtn.textContent = '👁️';
+      }
+    }
+
     function createAsCoach() {
+      const enteredPassword = document.getElementById('coach-password').value;
+      if (enteredPassword !== COACH_ACCESS_PASS) {
+        showToast('🔒 Incorrect Coach password! Only authorized Coaches can host a room.', 'danger');
+        document.getElementById('coach-password').focus();
+        return;
+      }
+
       const btn = document.getElementById('btn-create-room');
       btn.disabled = true;
       btn.textContent = 'Creating Room...';
