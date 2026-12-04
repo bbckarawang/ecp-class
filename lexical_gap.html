@@ -1,0 +1,1328 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lexical Gap Quiz — Kelas Bahasa Inggris Dewasa</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #faf9f6;
+      color: #0f172a;
+    }
+
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.95) translateY(10px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .animate-pop {
+      animation: popIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-6px); }
+      40%, 80% { transform: translateX(6px); }
+    }
+
+    .animate-shake {
+      animation: shake 0.4s ease-in-out;
+    }
+
+    .bg-dots-warm {
+      background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-stone-50 bg-dots-warm selection:bg-indigo-600 selection:text-white">
+
+  <!-- Header Navigation -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-stone-200 shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-700 text-white flex items-center justify-center shadow-md shadow-indigo-200 font-extrabold text-base">
+          ID≠EN
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-extrabold text-slate-900 leading-tight">Lexical Gap & Literal Trap Quiz</h1>
+          <p class="text-xs text-slate-500 font-medium">Kelas Bahasa Inggris Dewasa • Hindari Terjemahan Kata per Kata</p>
+        </div>
+      </div>
+
+      <!-- Mode Switcher & Materi Button -->
+      <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
+        <div class="inline-flex rounded-xl bg-stone-100 p-1 border border-stone-200" role="group">
+          <button id="btnModeClass" onclick="setMode('class')" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-indigo-700 shadow-sm">
+            🖥️ Mode Kelas
+          </button>
+          <button id="btnModeQuiz" onclick="setMode('quiz')" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-slate-900">
+            ✍️ Mode Latihan
+          </button>
+        </div>
+
+        <button onclick="toggleMateriModal(true)" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5 shadow-sm">
+          <span>📋</span>
+          <span>Daftar 20 Materi</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 flex flex-col justify-between">
+
+    <!-- Top Progress & Controls Bar -->
+    <div class="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-4 rounded-2xl border border-stone-200/90 shadow-sm">
+      <div class="flex items-center gap-3">
+        <span id="questionCounter" class="px-3 py-1 rounded-lg bg-indigo-50 text-indigo-700 font-bold text-sm border border-indigo-100">
+          Soal 1 / 20
+        </span>
+        <div class="w-32 sm:w-48 h-2.5 bg-stone-100 rounded-full overflow-hidden">
+          <div id="progressBar" class="h-full bg-indigo-600 rounded-full transition-all duration-300" style="width: 5%"></div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <!-- Score Pill (Quiz Mode) -->
+        <div id="scoreBadge" class="hidden px-3 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs sm:text-sm font-bold">
+          Skor: <span id="scoreValue">0</span>
+        </div>
+
+        <!-- Hint Toggle -->
+        <button id="btnHint" onclick="toggleHint()" class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 transition-all flex items-center gap-1.5">
+          <span>💡</span>
+          <span id="btnHintText">Tampilkan Kata Indonesia</span>
+        </button>
+
+        <!-- Shuffle Button -->
+        <button onclick="shuffleQuestions()" title="Acak Urutan Soal" class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold border border-stone-200 bg-white hover:bg-stone-50 text-slate-700 transition-all flex items-center gap-1.5">
+          <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          <span id="shuffleLabel">Urutan Asli</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Main Question Card -->
+    <section id="quizCard" class="bg-white rounded-3xl border border-stone-200 shadow-xl shadow-stone-200/50 p-5 sm:p-8 md:p-10 transition-all">
+
+      <!-- Prompt Header -->
+      <div class="text-center mb-6 sm:mb-8">
+        <span class="inline-block px-3 py-1 rounded-full bg-amber-100/80 text-amber-900 text-xs font-bold uppercase tracking-wider mb-2 border border-amber-200">
+          ⚠️ Waspada Jebakan Terjemahan Literal!
+        </span>
+        <h2 class="text-lg sm:text-2xl font-extrabold text-slate-800">
+          Apa istilah Bahasa Inggris yang tepat untuk gabungan 2 gambar berikut?
+        </h2>
+      </div>
+
+      <!-- Visual Clues Equation Area -->
+      <div class="flex flex-col md:flex-row items-center justify-center gap-4 sm:gap-6 my-4">
+
+        <!-- Clue 1 Card -->
+        <div class="w-full max-w-[240px] sm:max-w-[260px] bg-stone-50 rounded-2xl border-2 border-stone-200/90 p-5 flex flex-col items-center justify-between shadow-inner transition-all hover:border-indigo-300">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Gambar 1</span>
+          <div id="clue1Graphic" class="w-32 h-32 sm:w-36 sm:h-36 flex items-center justify-center my-1">
+            <!-- SVG injected via JS -->
+          </div>
+          <div id="clue1HintBox" class="mt-3 min-h-[34px] flex flex-col items-center justify-center">
+            <span class="text-xs text-slate-400 italic">Tebak gambar pertama</span>
+          </div>
+        </div>
+
+        <!-- Plus Operator -->
+        <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center text-2xl sm:text-3xl font-extrabold shadow-sm shrink-0">
+          +
+        </div>
+
+        <!-- Clue 2 Card -->
+        <div class="w-full max-w-[240px] sm:max-w-[260px] bg-stone-50 rounded-2xl border-2 border-stone-200/90 p-5 flex flex-col items-center justify-between shadow-inner transition-all hover:border-indigo-300">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Gambar 2</span>
+          <div id="clue2Graphic" class="w-32 h-32 sm:w-36 sm:h-36 flex items-center justify-center my-1">
+            <!-- SVG injected via JS -->
+          </div>
+          <div id="clue2HintBox" class="mt-3 min-h-[34px] flex flex-col items-center justify-center">
+            <span class="text-xs text-slate-400 italic">Tebak gambar kedua</span>
+          </div>
+        </div>
+
+        <!-- Arrow / Equals Operator -->
+        <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-indigo-50 border border-indigo-200 text-indigo-700 flex items-center justify-center text-2xl sm:text-3xl font-extrabold shrink-0">
+          →
+        </div>
+
+        <!-- Mystery / Result Box -->
+        <div id="mysteryBox" class="w-full max-w-[250px] sm:max-w-[270px] min-h-[214px] sm:min-h-[240px] rounded-2xl border-2 border-dashed border-indigo-300 bg-indigo-50/40 p-5 flex flex-col items-center justify-center text-center transition-all">
+          <div class="w-16 h-16 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center text-3xl font-extrabold mb-3">
+            ?
+          </div>
+          <p class="text-sm font-bold text-indigo-950">Natural English</p>
+          <p class="text-xs text-indigo-600/80 mt-1">Bukan terjemahan kata per kata!</p>
+        </div>
+
+      </div>
+
+      <!-- INTERACTIVE AREA: MODE KELAS -->
+      <div id="classModeControls" class="mt-8 flex flex-col items-center">
+        <button id="btnRevealAnswer" onclick="revealAnswer()" class="px-8 py-4 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-bold text-base sm:text-lg shadow-lg shadow-indigo-200 transition-all flex items-center gap-2.5">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+          </svg>
+          <span>Buka Jawaban & Jebakan Literal (Spasi)</span>
+        </button>
+      </div>
+
+      <!-- INTERACTIVE AREA: MODE LATIHAN SISWA -->
+      <div id="quizModeControls" class="hidden mt-8 max-w-xl mx-auto">
+        <form onsubmit="submitTypedAnswer(event)" class="flex flex-col sm:flex-row gap-2.5">
+          <input
+            type="text"
+            id="studentAnswerInput"
+            autocomplete="off"
+            placeholder="Ketik istilah Bahasa Inggris yang benar..."
+            class="flex-1 px-4 py-3.5 rounded-xl border-2 border-stone-300 focus:border-indigo-600 focus:outline-none text-base font-semibold text-slate-900 placeholder:text-slate-400 placeholder:font-normal"
+          />
+          <button type="submit" class="px-6 py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-base shadow-md shadow-indigo-100 transition-all">
+            Cek Jawaban
+          </button>
+        </form>
+        <div id="quizFeedbackMsg" class="mt-2.5 text-center text-sm font-semibold min-h-[22px]"></div>
+
+        <!-- 4 Pilihan Ganda -->
+        <div class="mt-4 pt-4 border-t border-stone-100">
+          <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider text-center mb-2.5">Atau pilih jawaban yang tepat di bawah ini:</p>
+          <div id="multipleChoiceGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <!-- 4 options injected via JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- REVEALED ANSWER & LITERAL TRAP COMPARISON PANEL -->
+      <div id="answerRevealPanel" class="hidden mt-8 pt-7 border-t-2 border-stone-100 animate-pop">
+        
+        <!-- Top Indonesian Phrase Header -->
+        <div class="mb-4 flex items-center justify-center sm:justify-start gap-2 flex-wrap">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Istilah Bahasa Indonesia:</span>
+          <span id="revealedIndonesianPhrase" class="px-3.5 py-1 rounded-full bg-slate-900 text-white text-sm font-extrabold">
+            Rumah sakit (Rumah + Sakit)
+          </span>
+        </div>
+
+        <!-- Two-Column Comparison: Trap vs Correct -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+          
+          <!-- Red Trap Box -->
+          <div class="rounded-2xl bg-rose-50 border-2 border-rose-200 p-5 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center gap-2 mb-2">
+                <span class="px-2.5 py-0.5 rounded-md bg-rose-600 text-white text-xs font-extrabold uppercase tracking-wider">
+                  ❌ Jebakan Literal (Bukan Ini!)
+                </span>
+              </div>
+              <p id="revealedTrapEnglish" class="text-2xl sm:text-3xl font-extrabold text-rose-900 line-through decoration-rose-500 decoration-2">
+                Home sick
+              </p>
+              <p id="revealedTrapNote" class="text-sm font-medium text-rose-800 mt-2 bg-white/80 p-3 rounded-xl border border-rose-200/80">
+                Artinya: <strong>Rindu rumah / kampung halaman</strong>, bukan tempat berobat.
+              </p>
+            </div>
+          </div>
+
+          <!-- Green Correct Box -->
+          <div class="rounded-2xl bg-emerald-50 border-2 border-emerald-300 p-5 flex flex-col justify-between shadow-sm">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-2 flex-wrap">
+                <span class="px-2.5 py-0.5 rounded-md bg-emerald-600 text-white text-xs font-extrabold uppercase tracking-wider">
+                  ✅ Yang Benar (Natural English)
+                </span>
+                <button onclick="speakCurrentWord()" class="px-3 py-1 rounded-lg bg-white hover:bg-emerald-100 text-emerald-800 border border-emerald-300 font-bold text-xs shadow-sm transition-all flex items-center gap-1.5">
+                  <span>🔊</span>
+                  <span>Dengarkan</span>
+                </button>
+              </div>
+              <p id="revealedCorrectEnglish" class="text-2xl sm:text-3xl font-extrabold text-emerald-950 tracking-tight">
+                Hospital
+              </p>
+              <p id="revealedCorrectSub" class="text-xs sm:text-sm font-semibold text-emerald-800 mt-2">
+                Padanan alami dan tepat dalam Bahasa Inggris.
+              </p>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Example Sentence Box -->
+        <div class="bg-indigo-50/70 rounded-2xl p-4 sm:p-5 border border-indigo-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <span class="text-[11px] font-extrabold uppercase tracking-wider text-indigo-700 block mb-1">Contoh Penggunaan dalam Kalimat</span>
+            <p id="revealedExampleEn" class="text-sm sm:text-base font-bold text-slate-900 italic">
+              "She was taken to the hospital after the accident."
+            </p>
+            <p id="revealedExampleId" class="text-xs sm:text-sm text-slate-600 mt-1">
+              "Dia dibawa ke rumah sakit setelah kecelakaan itu."
+            </p>
+          </div>
+          <button onclick="speakExampleSentence()" class="px-4 py-2.5 rounded-xl bg-white hover:bg-indigo-600 text-indigo-700 hover:text-white border border-indigo-200 font-bold text-xs sm:text-sm shadow-sm transition-all shrink-0 flex items-center justify-center gap-1.5">
+            <span>🔊 Putar Kalimat</span>
+          </button>
+        </div>
+
+      </div>
+
+    </section>
+
+    <!-- Bottom Navigation Footer -->
+    <div class="mt-6 flex items-center justify-between gap-4">
+      <button id="btnPrev" onclick="prevQuestion()" class="px-5 py-3 rounded-xl bg-white hover:bg-stone-100 disabled:opacity-40 disabled:pointer-events-none border border-stone-200 text-slate-700 font-bold text-sm shadow-sm transition-all flex items-center gap-2">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+        </svg>
+        <span>Sebelumnya</span>
+      </button>
+
+      <div class="hidden sm:flex items-center gap-1.5 text-xs text-slate-400 font-medium">
+        <span>Navigasi Keyboard:</span>
+        <kbd class="px-2 py-0.5 bg-white border border-stone-200 rounded text-slate-600 font-sans">←</kbd>
+        <kbd class="px-2 py-0.5 bg-white border border-stone-200 rounded text-slate-600 font-sans">→</kbd>
+        <span>atau</span>
+        <kbd class="px-2 py-0.5 bg-white border border-stone-200 rounded text-slate-600 font-sans">Spasi</kbd>
+      </div>
+
+      <button id="btnNext" onclick="nextQuestion()" class="px-5 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm shadow-sm transition-all flex items-center gap-2">
+        <span id="btnNextText">Selanjutnya</span>
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+        </svg>
+      </button>
+    </div>
+
+  </main>
+
+  <!-- Daftar 20 Materi Modal -->
+  <div id="materiModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-5xl w-full max-h-[88vh] flex flex-col shadow-2xl border border-stone-200 overflow-hidden animate-pop">
+      <div class="px-6 py-4 border-b border-stone-200 flex items-center justify-between bg-stone-50">
+        <div>
+          <h3 class="text-lg sm:text-xl font-extrabold text-slate-900">Tabel Perbandingan 20 Materi Lexical Gap</h3>
+          <p class="text-xs text-slate-500">Istilah Indonesia vs Jebakan Terjemahan Literal vs Natural English</p>
+        </div>
+        <button onclick="toggleMateriModal(false)" class="w-9 h-9 rounded-xl bg-white hover:bg-stone-200 border border-stone-200 flex items-center justify-center text-slate-600 font-bold">
+          ✕
+        </button>
+      </div>
+      <div class="p-4 sm:p-6 overflow-y-auto">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b-2 border-stone-200 text-xs font-extrabold uppercase tracking-wider text-slate-500">
+                <th class="py-3 px-3">#</th>
+                <th class="py-3 px-3">Istilah Indonesia</th>
+                <th class="py-3 px-3 text-rose-700">❌ Jebakan Literal</th>
+                <th class="py-3 px-3 text-emerald-700">✅ Bahasa Inggris Tepat</th>
+                <th class="py-3 px-3 text-center">Audio</th>
+              </tr>
+            </thead>
+            <tbody id="materiTableBody" class="divide-y divide-stone-100 text-sm">
+              <!-- Populated via JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Completion Summary Modal -->
+  <div id="summaryModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 text-center shadow-2xl border border-stone-200 animate-pop">
+      <div class="w-16 h-16 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-3xl mx-auto mb-4">
+        🏆
+      </div>
+      <h3 class="text-2xl font-extrabold text-slate-900">Sesi Selesai! Hebat!</h3>
+      <p class="text-sm text-slate-600 mt-2">
+        Seluruh <strong>20 materi Lexical Gap</strong> telah dibahas. Sekarang siswa terhindar dari jebakan terjemahan kata per kata!
+      </p>
+      <div id="summaryScoreBox" class="hidden my-5 p-4 rounded-2xl bg-indigo-50 border border-indigo-100">
+        <p class="text-xs font-bold uppercase tracking-wider text-indigo-600">Skor Latihan Siswa</p>
+        <p id="finalScoreText" class="text-3xl font-extrabold text-indigo-900 mt-1">20 / 20</p>
+      </div>
+      <div class="mt-6 flex flex-col sm:flex-row gap-3 justify-center">
+        <button onclick="restartQuiz()" class="px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-md">
+          Ulangi Kuis
+        </button>
+        <button onclick="document.getElementById('summaryModal').classList.add('hidden'); toggleMateriModal(true);" class="px-5 py-3 rounded-xl bg-stone-100 hover:bg-stone-200 text-slate-800 font-bold text-sm">
+          Lihat Tabel 20 Materi
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. CUSTOM SVG ILLUSTRATIONS FOR ALL VISUAL CLUES (NO EXTERNAL URLS)
+    // =========================================================================
+    const SVG_ICONS = {
+      // Rumah (House)
+      house: `
+        <svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-sm">
+          <circle cx="60" cy="60" r="52" fill="#FEF3C7"/>
+          <polygon points="60,22 22,54 98,54" fill="#DC2626" stroke="#7F1D1D" stroke-width="3" stroke-linejoin="round"/>
+          <rect x="32" y="54" width="56" height="40" rx="3" fill="#FFFBEB" stroke="#B45309" stroke-width="3"/>
+          <rect x="52" y="68" width="16" height="26" rx="2" fill="#92400E"/>
+          <rect x="38" y="64" width="10" height="10" rx="1.5" fill="#38BDF8" stroke="#0369A1" stroke-width="2"/>
+          <rect x="72" y="64" width="10" height="10" rx="1.5" fill="#38BDF8" stroke="#0369A1" stroke-width="2"/>
+        </svg>`,
+
+      // Sakit (Sick Person with Thermometer)
+      sick: `
+        <svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-sm">
+          <circle cx="60" cy="60" r="52" fill="#FEE2E2"/>
+          <circle cx="60" cy="58" r="30" fill="#A7F3D0" stroke="#047857" stroke-width="3"/>
+          <!-- Ice pack on head -->
+          <rect x="44" y="24" width="32" height="11" rx="5" fill="#38BDF8" stroke="#0369A1" stroke-width="2.5"/>
+          <!-- Dizzy eyes -->
+          <path d="M45 52 L53 58 M53 52 L45 58" stroke="#064E3B" stroke-width="3" stroke-linecap="round"/>
+          <path d="M67 52 L75 58 M75 52 L67 58" stroke="#064E3B" stroke-width="3" stroke-linecap="round"/>
+          <!-- Wavy sick mouth & thermometer -->
+          <path d="M48 72 Q60 66 72 72" stroke="#064E3B" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <line x1="66" y1="71" x2="92" y2="84" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round"/>
+          <line x1="66" y1="71" x2="92" y2="84" stroke="#EF4444" stroke-width="2.5" stroke-linecap="round"/>
+        </svg>`,
+
+      // Makan (Eating Plate, Fork, Spoon)
+      eat: `
+        <svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-sm">
+          <circle cx="60" cy="60" r="52" fill="#FFEDD5"/>
+          <circle cx="60" cy="62" r="28" fill="#FFFFFF" stroke="#94A3B8" stroke-width="3"/>
+          <circle cx="60" cy="62" r="19" fill="none" stroke="#CBD5E1" stroke-width="2"/>
+          <!-- Food on plate -->
+          <circle cx="55" cy="58" r="8" fill="#F97316"/>
+          <circle cx="67" cy="65" r="7" fill="#22C55E"/>
+          <!-- Fork left -->
+          <path d="M22 36 V54 M26 36 V54 M30 36 V54 M22 54 H30 M26 54 V88" stroke="#475569" stroke-width="3" stroke-linecap="round"/>
+          <!-- Spoon right -->
+          <ellipse cx="94" cy="45" rx="6" ry="10" fill="#94A3B8" stroke="#475569" stroke-width="2.5"/>
+          <line x1="94" y1="55" x2="94" y2="88" stroke="#475569" stroke-width="3.5" stroke-linecap="round"/>
+        </svg>`,
+
+      // Kamar (Bedroom / Room)
+      room: `
+        <svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-sm">
+          <circle cx="60" cy="60" r="52" fill="#E0E7FF"/>
+          <!-- Bed -->
+          <rect x="24" y="42" width="8" height="48" rx="2" fill="#78350F"/>
+          <rect x="88" y="56" width="8" height="34" rx="2" fill="#78350F"/>
+          <rect x="32" y="64" width="56" height="16" rx="3" fill="#6366F1" stroke="#312E81" stroke-width="2.5"/>
+          <rect x="34" y="54" width="18" height="10" rx="4" fill="#FFFFFF" stroke="#94A3B8" stroke-width="2"/>
+          <line x1="24" y1="80" x2="96" y2="80" stroke="#78350F" stroke-width="5"/>
+        </svg>`,
+
+      // Mandi (Shower / Bathing)
+      shower: `
+        <svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-sm">
+          <circle cx="60" cy="60" r="52" fill="#E0F2FE"/>
+          <path d="M32 88 V36 C32 26, 56 26, 56 36" fill="none" stroke="#475569" stroke-width="5" stroke-linecap="round"/>
+          <polygon points="46,38 66,38 72,46 40,46" fill="#94A3B8" stroke="#334155" stroke-width="2.5" stroke-linejoin="round"/>
+          <!-- Water droplets -->
+          <line x1="46" y1="54" x2="42" y2="66" stroke="#0284C7" stroke-width="3" stroke-linecap="round"/>
+          <line x1="56" y1="54" x2="56" y2="68" stroke="#0284C7" stroke-width="3" stroke-linecap="round"/>
+          <line x1="66" y1="54" x2="70" y2="66" stroke="#0284C7" stroke-width="3" stroke-linecap="round"/>
+          <line x1="42" y1="74" x2="38" y2="86" stroke="#38BDF8" stroke-width="3" stroke-linecap="round"/>
+          <line x1="56" y1="76" x2="56" y2="88" stroke="#38BDF8" stroke-width="3" stroke-linecap="round"/>
+          <line x1="70" y1="74" x2="74" y2="86" stroke="#38BDF8" stroke-width="3" stroke-linecap="round"/>
+        </svg>`,
+
+      // Kaki (Foot / Leg)
+      foot: `
+        <svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-sm">
+          <circle cx="60" cy="60" r="52" fill="#FEF3C7"/>
+          <path d="M44 26 H64 V64 C64 72, 86 72, 92 80 C96 86, 90 92, 80 92 H44 C36 92, 34 84, 38 72 L44 54 Z" fill="#FDBA74" stroke="#9A3412" stroke-width="3" stroke-linejoin="round"/>
+        </svg>`,
+
+      // Angka Lima (Number 5)
+      five: `
+        <svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-sm">
+          <circle cx="60" cy="60" r="52" fill="#EDE9FE"/>
+          <rect x="28" y="24" width="64" height="72" rx="16" fill="#7C3AED" stroke="#4C1D95" stroke-width="3"/>
+          <text x="60" y="77" text-anchor="middle" fill="#FFFFFF" font-size="52" font-weight="900">5</text>
+        </svg>`,
+
+      // Kambing (Goat)
+      goat: `
+        <svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-sm">
+          <circle cx="60" cy="60" r="52" fill="#DCFCE7"/>
+          <!-- Horns -->
+          <path d="M48 40 Q38 22 28 28" fill="none" stroke="#92400E" stroke-width="5" stroke-linecap="round"/>
+          <path d="M72 40 Q82 22 92 28" fill="none" stroke="#92400E" stroke-width="5" stroke-linecap="round"/>
+          <!-- Head -->
+          <path d="M42 42 H78 L72 78 C70 86, 50 86, 48 78 Z" fill="#F8FAFC" stroke="#475569" stroke-width="3" stroke-linejoin="round"/>
+          <!-- Ears -->
+          <ellipse cx="34" cy="48" rx="9" ry="5" fill="#CBD5E1" stroke="#475569" stroke-width="2.5"/>
+          <ellipse cx="86" cy="48" rx="9" ry="5" fill="#CBD5E1" stroke="#475569" stroke-width="2.5"/>
+          <!-- Eyes & Beard -->
+          <circle cx="51" cy="54" r="3" fill="#0F172A"/>
+          <circle cx="69" cy="54" r="3" fill="#0F172A"/>
+          <polygon points="56,84 64,84 60,98" fill="#94A3B8" stroke="#475569" stroke-width="2"/>
+        </svg>`,
+
+      // Hitam (Black Color Swatch)
+      black: `
+        <svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-sm">
+          <circle cx="60" cy="60" r="52" fill="#E2E8F0"/>
+          <circle cx="60" cy="56" r="32" fill="#0F172A" stroke="#334155" stroke-width="4"/>
+          <path d="M44 44 A22 22 0 0 1 68 36" stroke="#475569" stroke-width="3" stroke-linecap="round" fill="none"/>
+          <rect x="32" y="84" width="56" height="18" rx="9" fill="#0F172A"/>
+          <text x="60" y="96" text-anchor="middle" fill="#FFFFFF" font-size="10" font-weight="bold">HITAM</text>
+        </svg>`,
+
+      // Meja (Table)
+      table: `
+        <svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-sm">
+          <circle cx="60" cy="60" r="52" fill="#FEF3C7"/>
+          <polygon points="22,52 98,52 90,62 30,62" fill="#D97706" stroke="#78350F" stroke-width="3" stroke-linejoin="round"/>
+          <rect x="32" y="62" width="7" height="32" fill="#92400E"/>
+          <rect x="81" y="62" width="7" height="32" fill="#92400E"/>
+          <rect x="44" y="62" width="5" height="24" fill="#B45309"/>
+          <rect x="71" y="62" width="5" height="24" fill="#B45309"/>
+        </svg>`,
+
+      // Hijau (Green Color Swatch)
+      green: `
+        <svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-sm">
+          <circle cx="60" cy="60" r="52" fill="#DCFCE7"/>
+          <circle cx="60" cy="56" r="32" fill="#16A34A" stroke="#14532D" stroke-width="4"/>
+          <path d="M44 44 A22 22 0 0 1 68 36" stroke="#86EFAC" stroke-width="3" stroke-linecap="round" fill="none"/>
+          <rect x="32" y="84" width="56" height="18" rx="9" fill="#14532D"/>
+          <text x="60" y="96" text-anchor="middle" fill="#FFFFFF" font-size="10" font-weight="bold">HIJAU</text>
+        </svg>`,
+
+      // Anak (Child)
+      child: `
+        <svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-sm">
+          <circle cx="60" cy="60" r="52" fill="#DBEAFE"/>
+          <circle cx="60" cy="48" r="18" fill="#FDBA74" stroke="#9A3412" stroke-width="2.5"/>
+          <path d="M44 42 C46 28, 74 28, 76 42" fill="#1E293B"/>
+          <circle cx="54" cy="47" r="2.5" fill="#0F172A"/>
+          <circle cx="66" cy="47" r="2.5" fill="#0F172A"/>
+          <path d="M55 55 Q60 60 65 55" stroke="#9A3412" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+          <path d="M38 92 C38 74, 48 68, 60 68 C72 68, 82 74, 82 92 Z" fill="#3B82F6" stroke="#1D4ED8" stroke-width="2.5"/>
+        </svg>`,
+
+      // Buah (Fruit)
+      fruit: `
+        <svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-sm">
+          <circle cx="60" cy="60" r="52" fill="#FEF9C3"/>
+          <!-- Apple + Orange -->
+          <circle cx="48" cy="64" r="20" fill="#EF4444" stroke="#991B1B" stroke-width="2.5"/>
+          <path d="M48 44 Q52 34 60 36" stroke="#15803D" stroke-width="4" stroke-linecap="round" fill="none"/>
+          <circle cx="74" cy="68" r="18" fill="#F97316" stroke="#9A3412" stroke-width="2.5"/>
+          <circle cx="74" cy="50" r="3" fill="#15803D"/>
+        </svg>`,
+
+      // Orang (Person)
+      person: `
+        <svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-sm">
+          <circle cx="60" cy="60" r="52" fill="#E0E7FF"/>
+          <circle cx="60" cy="40" r="16" fill="#6366F1"/>
+          <path d="M32 92 C32 70, 44 60, 60 60 C76 60, 88 70, 88 92 Z" fill="#4F46E5"/>
+        </svg>`,
+
+      // Tua (Elderly / Old with Cane)
+      old: `
+        <svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-sm">
+          <circle cx="60" cy="60" r="52" fill="#F1F5F9"/>
+          <circle cx="56" cy="40" r="15" fill="#FDBA74" stroke="#9A3412" stroke-width="2"/>
+          <!-- White/Gray Hair -->
+          <path d="M41 38 C41 24, 71 24, 71 38 C66 32, 46 32, 41 38 Z" fill="#E2E8F0" stroke="#64748B" stroke-width="2"/>
+          <!-- Glasses -->
+          <circle cx="51" cy="41" r="4" fill="none" stroke="#334155" stroke-width="2"/>
+          <circle cx="62" cy="41" r="4" fill="none" stroke="#334155" stroke-width="2"/>
+          <path d="M34 90 C34 70, 44 60, 56 60 C68 60, 76 70, 76 90 Z" fill="#64748B"/>
+          <!-- Walking Cane -->
+          <path d="M84 92 V64 A6 6 0 0 1 96 64" fill="none" stroke="#78350F" stroke-width="4.5" stroke-linecap="round"/>
+        </svg>`,
+
+      // Air (Water Drop)
+      water: `
+        <svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-sm">
+          <circle cx="60" cy="60" r="52" fill="#E0F2FE"/>
+          <path d="M60 22 C60 22, 86 54, 86 72 A26 26 0 0 1 34 72 C34 54, 60 22, 60 22 Z" fill="#0EA5E9" stroke="#0369A1" stroke-width="3"/>
+          <path d="M46 72 A14 14 0 0 0 60 86" stroke="#BAE6FD" stroke-width="4" stroke-linecap="round" fill="none"/>
+        </svg>`,
+
+      // Mata (Eye)
+      eye: `
+        <svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-sm">
+          <circle cx="60" cy="60" r="52" fill="#EEF2FF"/>
+          <path d="M20 60 Q60 26 100 60 Q60 94 20 60 Z" fill="#FFFFFF" stroke="#1E293B" stroke-width="3.5" stroke-linejoin="round"/>
+          <circle cx="60" cy="60" r="16" fill="#2563EB"/>
+          <circle cx="60" cy="60" r="7" fill="#0F172A"/>
+          <circle cx="54" cy="54" r="3.5" fill="#FFFFFF"/>
+        </svg>`,
+
+      // Kaca (Glass / Mirror)
+      glass: `
+        <svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-sm">
+          <circle cx="60" cy="60" r="52" fill="#E0F2FE"/>
+          <rect x="32" y="26" width="56" height="68" rx="8" fill="#BAE6FD" stroke="#0284C7" stroke-width="3.5"/>
+          <line x1="42" y1="42" x2="62" y2="62" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"/>
+          <line x1="46" y1="58" x2="58" y2="70" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/>
+        </svg>`,
+
+      // Kereta / Mobil (Car / Carriage)
+      car: `
+        <svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-sm">
+          <circle cx="60" cy="60" r="52" fill="#DBEAFE"/>
+          <path d="M32 58 L42 38 H78 L88 58 H96 V76 H24 V58 Z" fill="#2563EB" stroke="#1E3A8A" stroke-width="3" stroke-linejoin="round"/>
+          <polygon points="45,42 75,42 81,56 39,56" fill="#BAE6FD"/>
+          <circle cx="40" cy="78" r="10" fill="#1E293B" stroke="#94A3B8" stroke-width="3"/>
+          <circle cx="80" cy="78" r="10" fill="#1E293B" stroke="#94A3B8" stroke-width="3"/>
+        </svg>`,
+
+      // Api (Fire)
+      fire: `
+        <svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-sm">
+          <circle cx="60" cy="60" r="52" fill="#FFEDD5"/>
+          <path d="M60 18 C75 38, 92 52, 86 76 C82 90, 70 98, 60 98 C46 98, 32 88, 34 70 C35 56, 44 48, 46 40 C48 48, 52 50, 54 44 C56 34, 56 26, 60 18 Z" fill="#F97316" stroke="#C2410C" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M60 48 C68 60, 74 68, 70 82 C68 90, 63 94, 60 94 C53 94, 47 88, 48 78 C49 68, 56 60, 60 48 Z" fill="#FACC15"/>
+        </svg>`,
+
+      // Sapu (Broom)
+      broom: `
+        <svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-sm">
+          <circle cx="60" cy="60" r="52" fill="#FEF3C7"/>
+          <line x1="78" y1="22" x2="54" y2="62" stroke="#92400E" stroke-width="6" stroke-linecap="round"/>
+          <polygon points="44,58 64,68 54,96 26,82" fill="#F59E0B" stroke="#B45309" stroke-width="3" stroke-linejoin="round"/>
+          <line x1="36" y1="86" x2="42" y2="74" stroke="#B45309" stroke-width="2.5"/>
+          <line x1="46" y1="91" x2="52" y2="78" stroke="#B45309" stroke-width="2.5"/>
+        </svg>`,
+
+      // Tangan (Hand)
+      hand: `
+        <svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-sm">
+          <circle cx="60" cy="60" r="52" fill="#FEF3C7"/>
+          <path d="M46 95V58a5 5 0 0110 0v14V44a5 5 0 0110 0v28V48a5 5 0 0110 0v24V56a5 5 0 0110 0v26c0 14-10 22-24 22H52c-8 0-14-5-18-13l-8-15a5 5 0 018-5l12 12z" fill="#F59E0B" stroke="#B45309" stroke-width="3" stroke-linejoin="round"/>
+        </svg>`,
+
+      // Tangga (Ladder / Stairs)
+      ladder: `
+        <svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-sm">
+          <circle cx="60" cy="60" r="52" fill="#FFEDD5"/>
+          <line x1="42" y1="22" x2="42" y2="98" stroke="#92400E" stroke-width="6" stroke-linecap="round"/>
+          <line x1="78" y1="22" x2="78" y2="98" stroke="#92400E" stroke-width="6" stroke-linecap="round"/>
+          <line x1="42" y1="36" x2="78" y2="36" stroke="#D97706" stroke-width="5"/>
+          <line x1="42" y1="52" x2="78" y2="52" stroke="#D97706" stroke-width="5"/>
+          <line x1="42" y1="68" x2="78" y2="68" stroke="#D97706" stroke-width="5"/>
+          <line x1="42" y1="84" x2="78" y2="84" stroke="#D97706" stroke-width="5"/>
+        </svg>`,
+
+      // Hari (Calendar / Day)
+      day: `
+        <svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-sm">
+          <circle cx="60" cy="60" r="52" fill="#FEE2E2"/>
+          <rect x="28" y="30" width="64" height="62" rx="10" fill="#FFFFFF" stroke="#DC2626" stroke-width="3"/>
+          <path d="M28 40 A10 10 0 0 1 38 30 H82 A10 10 0 0 1 92 40 V48 H28 Z" fill="#DC2626"/>
+          <text x="60" y="76" text-anchor="middle" fill="#1E293B" font-size="22" font-weight="900">HARI</text>
+        </svg>`,
+
+      // Kepala (Head)
+      head: `
+        <svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-sm">
+          <circle cx="60" cy="60" r="52" fill="#E0E7FF"/>
+          <circle cx="60" cy="60" r="28" fill="#FDBA74" stroke="#9A3412" stroke-width="3"/>
+          <path d="M34 52 C36 30, 84 30, 86 52 C78 42, 42 42, 34 52 Z" fill="#1E293B"/>
+          <circle cx="50" cy="58" r="3" fill="#0F172A"/>
+          <circle cx="70" cy="58" r="3" fill="#0F172A"/>
+          <path d="M52 72 H68" stroke="#9A3412" stroke-width="3" stroke-linecap="round"/>
+        </svg>`,
+
+      // Batu (Stone / Rock)
+      stone: `
+        <svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-sm">
+          <circle cx="60" cy="60" r="52" fill="#E2E8F0"/>
+          <polygon points="26,76 36,44 64,34 92,52 88,82 44,86" fill="#64748B" stroke="#334155" stroke-width="3.5" stroke-linejoin="round"/>
+          <polyline points="42,50 62,56 76,48" fill="none" stroke="#94A3B8" stroke-width="3" stroke-linecap="round"/>
+        </svg>`,
+
+      // Kanan (Right Arrow Direction)
+      right: `
+        <svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-sm">
+          <circle cx="60" cy="60" r="52" fill="#DCFCE7"/>
+          <path d="M26 50 H64 V34 L96 60 L64 86 V70 H26 Z" fill="#16A34A" stroke="#14532D" stroke-width="3" stroke-linejoin="round"/>
+        </svg>`,
+
+      // Tanah (Soil / Earth Ground)
+      soil: `
+        <svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-sm">
+          <circle cx="60" cy="60" r="52" fill="#FEF3C7"/>
+          <path d="M22 76 Q42 54 60 66 Q78 52 98 76 L92 90 H28 Z" fill="#92400E" stroke="#451A03" stroke-width="3" stroke-linejoin="round"/>
+          <circle cx="46" cy="76" r="2.5" fill="#FDE68A"/>
+          <circle cx="66" cy="74" r="3" fill="#FDE68A"/>
+          <circle cx="76" cy="82" r="2" fill="#FDE68A"/>
+          <!-- Small sprout -->
+          <path d="M60 66 V48 M60 54 Q50 46 46 52 M60 50 Q70 42 74 48" stroke="#16A34A" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+        </svg>`
+    };
+
+    // =========================================================================
+    // 2. COMPLETE 20 LEXICAL GAP & FALSE LITERAL TRANSLATION QUESTIONS
+    // =========================================================================
+    const ORIGINAL_QUESTIONS = [
+      {
+        id: 1,
+        clue1Id: "Rumah",
+        clue1Icon: "house",
+        clue2Id: "Sakit",
+        clue2Icon: "sick",
+        indonesianPhrase: "Rumah sakit",
+        trapEnglish: "Home sick",
+        trapExplanation: "Artinya: Rindu rumah / kampung halaman, bukan tempat berobat.",
+        answer: "Hospital",
+        acceptedAnswers: ["hospital"],
+        exampleEn: "She was taken to the hospital after the accident.",
+        exampleId: "Dia dibawa ke rumah sakit setelah kecelakaan itu."
+      },
+      {
+        id: 2,
+        clue1Id: "Rumah",
+        clue1Icon: "house",
+        clue2Id: "Makan",
+        clue2Icon: "eat",
+        indonesianPhrase: "Rumah makan",
+        trapEnglish: "Eat house",
+        trapExplanation: "Terjemahan kata per kata yang tidak alami dalam Bahasa Inggris.",
+        answer: "Restaurant",
+        acceptedAnswers: ["restaurant", "eatery", "diner"],
+        exampleEn: "Let's have dinner at that new Italian restaurant tonight.",
+        exampleId: "Mari makan malam di rumah makan Italia yang baru itu malam ini."
+      },
+      {
+        id: 3,
+        clue1Id: "Kamar",
+        clue1Icon: "room",
+        clue2Id: "Mandi",
+        clue2Icon: "shower",
+        indonesianPhrase: "Kamar mandi",
+        trapEnglish: "Shower room",
+        trapExplanation: "Artinya hanya bilik pancuran air, bukan kamar mandi secara umum.",
+        answer: "Bathroom",
+        acceptedAnswers: ["bathroom", "restroom", "washroom"],
+        exampleEn: "Excuse me, could you tell me where the bathroom is?",
+        exampleId: "Permisi, bisakah Anda memberi tahu di mana letak kamar mandi?"
+      },
+      {
+        id: 4,
+        clue1Id: "Kaki",
+        clue1Icon: "foot",
+        clue2Id: "Lima",
+        clue2Icon: "five",
+        indonesianPhrase: "Kaki lima / Pedagang kaki lima",
+        trapEnglish: "Five legs",
+        trapExplanation: "Artinya secara harfiah adalah lima buah kaki.",
+        answer: "Sidewalk / Street vendor",
+        acceptedAnswers: ["sidewalk", "street vendor", "hawker", "pavement"],
+        exampleEn: "We bought fried bananas from a street vendor on the sidewalk.",
+        exampleId: "Kami membeli pisang goreng dari pedagang kaki lima di trotoar."
+      },
+      {
+        id: 5,
+        clue1Id: "Kambing",
+        clue1Icon: "goat",
+        clue2Id: "Hitam",
+        clue2Icon: "black",
+        indonesianPhrase: "Kambing hitam",
+        trapEnglish: "Black goat",
+        trapExplanation: "Artinya hewan kambing yang bulunya berwarna hitam secara fisik.",
+        answer: "Scapegoat",
+        acceptedAnswers: ["scapegoat"],
+        exampleEn: "The manager became the scapegoat for the company's financial loss.",
+        exampleId: "Manajer itu dijadikan kambing hitam atas kerugian keuangan perusahaan."
+      },
+      {
+        id: 6,
+        clue1Id: "Meja",
+        clue1Icon: "table",
+        clue2Id: "Hijau",
+        clue2Icon: "green",
+        indonesianPhrase: "Meja hijau",
+        trapEnglish: "Green table",
+        trapExplanation: "Artinya hanya perabot meja yang dicat berwarna hijau.",
+        answer: "Court",
+        acceptedAnswers: ["court", "courtroom", "trial"],
+        exampleEn: "The corruption case will finally be brought to court next week.",
+        exampleId: "Kasus korupsi itu akhirnya akan dibawa ke meja hijau minggu depan."
+      },
+      {
+        id: 7,
+        clue1Id: "Anak",
+        clue1Icon: "child",
+        clue2Id: "Buah",
+        clue2Icon: "fruit",
+        indonesianPhrase: "Anak buah",
+        trapEnglish: "Fruit child",
+        trapExplanation: "Tidak memiliki makna apa pun dalam Bahasa Inggris.",
+        answer: "Subordinate / Crew",
+        acceptedAnswers: ["subordinate", "subordinates", "crew", "staff", "team member", "follower"],
+        exampleEn: "A good leader always listens to their subordinates.",
+        exampleId: "Pemimpin yang baik selalu mendengarkan anak buahnya."
+      },
+      {
+        id: 8,
+        clue1Id: "Orang",
+        clue1Icon: "person",
+        clue2Id: "Tua",
+        clue2Icon: "old",
+        indonesianPhrase: "Orang tua (Ayah & Ibu)",
+        trapEnglish: "Old people",
+        trapExplanation: "Artinya kaum lanjut usia (lansia) secara umum, bukan ayah dan ibu kita.",
+        answer: "Parents",
+        acceptedAnswers: ["parents", "parent"],
+        exampleEn: "My parents are visiting me in Jakarta this weekend.",
+        exampleId: "Orang tua saya akan mengunjungi saya di Jakarta akhir pekan ini."
+      },
+      {
+        id: 9,
+        clue1Id: "Air",
+        clue1Icon: "water",
+        clue2Id: "Mata",
+        clue2Icon: "eye",
+        indonesianPhrase: "Air mata",
+        trapEnglish: "Eye water",
+        trapExplanation: "Terjemahan harfiah yang tidak digunakan dalam Bahasa Inggris.",
+        answer: "Tears",
+        acceptedAnswers: ["tears", "tear"],
+        exampleEn: "Tears of joy rolled down her cheeks during the graduation.",
+        exampleId: "Air mata kebahagiaan menetes di pipinya saat wisuda."
+      },
+      {
+        id: 10,
+        clue1Id: "Kaca",
+        clue1Icon: "glass",
+        clue2Id: "Mata",
+        clue2Icon: "eye",
+        indonesianPhrase: "Kacamata",
+        trapEnglish: "Eye glass",
+        trapExplanation: "Bermakna lensa tunggal (monokel) atau gelas pencuci mata.",
+        answer: "Glasses / Spectacles",
+        acceptedAnswers: ["glasses", "spectacles", "eyeglasses"],
+        exampleEn: "I can't read the small print without my glasses.",
+        exampleId: "Saya tidak bisa membaca tulisan kecil tanpa kacamata saya."
+      },
+      {
+        id: 11,
+        clue1Id: "Kereta",
+        clue1Icon: "car",
+        clue2Id: "Api",
+        clue2Icon: "fire",
+        indonesianPhrase: "Kereta api",
+        trapEnglish: "Fire car",
+        trapExplanation: "Terjemahan literal yang keliru untuk transportasi rel.",
+        answer: "Train",
+        acceptedAnswers: ["train"],
+        exampleEn: "Taking the train is much faster than driving during rush hour.",
+        exampleId: "Naik kereta api jauh lebih cepat daripada menyetir saat jam sibuk."
+      },
+      {
+        id: 12,
+        clue1Id: "Sapu",
+        clue1Icon: "broom",
+        clue2Id: "Tangan",
+        clue2Icon: "hand",
+        indonesianPhrase: "Saputangan",
+        trapEnglish: "Hand broom",
+        trapExplanation: "Artinya sapu kecil / sikat tangan untuk membersihkan debu.",
+        answer: "Handkerchief",
+        acceptedAnswers: ["handkerchief", "hanky"],
+        exampleEn: "He pulled a clean handkerchief from his pocket.",
+        exampleId: "Dia mengeluarkan saputangan bersih dari sakunya."
+      },
+      {
+        id: 13,
+        clue1Id: "Rumah",
+        clue1Icon: "house",
+        clue2Id: "Tangga",
+        clue2Icon: "ladder",
+        indonesianPhrase: "Rumah tangga",
+        trapEnglish: "Ladder house",
+        trapExplanation: "Terjemahan harfiah yang tidak ada dalam kosakata Bahasa Inggris.",
+        answer: "Household",
+        acceptedAnswers: ["household", "domestic"],
+        exampleEn: "Both partners share the household chores equally.",
+        exampleId: "Kedua pasangan berbagi tugas rumah tangga secara adil."
+      },
+      {
+        id: 14,
+        clue1Id: "Mata",
+        clue1Icon: "eye",
+        clue2Id: "Hari",
+        clue2Icon: "day",
+        indonesianPhrase: "Matahari",
+        trapEnglish: "Eye day",
+        trapExplanation: "Terjemahan kata per kata yang tidak masuk akal.",
+        answer: "Sun",
+        acceptedAnswers: ["sun", "the sun"],
+        exampleEn: "The sun rises in the east and sets in the west.",
+        exampleId: "Matahari terbit di sebelah timur dan terbenam di sebelah barat."
+      },
+      {
+        id: 15,
+        clue1Id: "Buah",
+        clue1Icon: "fruit",
+        clue2Id: "Tangan",
+        clue2Icon: "hand",
+        indonesianPhrase: "Buah tangan (Oleh-oleh)",
+        trapEnglish: "Hand fruit",
+        trapExplanation: "Artinya secara literal adalah buah yang dipegang di tangan.",
+        answer: "Souvenir / Gift",
+        acceptedAnswers: ["souvenir", "souvenirs", "gift", "gifts"],
+        exampleEn: "Don't forget to bring back some souvenirs from Bali.",
+        exampleId: "Jangan lupa membawa pulang buah tangan dari Bali."
+      },
+      {
+        id: 16,
+        clue1Id: "Kepala",
+        clue1Icon: "head",
+        clue2Id: "Batu",
+        clue2Icon: "stone",
+        indonesianPhrase: "Kepala batu (Keras kepala)",
+        trapEnglish: "Stone head",
+        trapExplanation: "Bukan ungkapan alami untuk sifat orang yang sulit dinasihati.",
+        answer: "Stubborn",
+        acceptedAnswers: ["stubborn", "obstinate", "hardheaded"],
+        exampleEn: "He is too stubborn to admit that he made a mistake.",
+        exampleId: "Dia terlalu kepala batu untuk mengakui bahwa dia berbuat salah."
+      },
+      {
+        id: 17,
+        clue1Id: "Tangan",
+        clue1Icon: "hand",
+        clue2Id: "Kanan",
+        clue2Icon: "right",
+        indonesianPhrase: "Tangan kanan (Orang kepercayaan)",
+        trapEnglish: "Right hand",
+        trapExplanation: "Bermakna anggota tubuh tangan sebelah kanan secara fisik.",
+        answer: "Right-hand man / Trusted aide",
+        acceptedAnswers: ["right-hand man", "right hand man", "trusted aide", "confidant"],
+        exampleEn: "Sarah has been the CEO's right-hand man for over ten years.",
+        exampleId: "Sarah telah menjadi tangan kanan CEO selama lebih dari sepuluh tahun."
+      },
+      {
+        id: 18,
+        clue1Id: "Rumah",
+        clue1Icon: "house",
+        clue2Id: "Kaca",
+        clue2Icon: "glass",
+        indonesianPhrase: "Rumah kaca (Untuk tanaman)",
+        trapEnglish: "Glass house",
+        trapExplanation: "Artinya bangunan rumah tinggal yang berdinding kaca biasa.",
+        answer: "Greenhouse",
+        acceptedAnswers: ["greenhouse", "conservatory"],
+        exampleEn: "They grow exotic orchids inside a temperature-controlled greenhouse.",
+        exampleId: "Mereka menanam anggrek eksotis di dalam rumah kaca bersuhu terkontrol."
+      },
+      {
+        id: 19,
+        clue1Id: "Kaki",
+        clue1Icon: "foot",
+        clue2Id: "Tangan",
+        clue2Icon: "hand",
+        indonesianPhrase: "Kaki tangan (Antek / Kaki tangan kejahatan)",
+        trapEnglish: "Foot hand",
+        trapExplanation: "Terjemahan harfiah yang tidak memiliki arti.",
+        answer: "Accomplice / Henchman",
+        acceptedAnswers: ["accomplice", "accomplices", "henchman", "minion"],
+        exampleEn: "The police arrested the main suspect along with his accomplices.",
+        exampleId: "Polisi menangkap tersangka utama beserta para kaki tangannya."
+      },
+      {
+        id: 20,
+        clue1Id: "Tanah",
+        clue1Icon: "soil",
+        clue2Id: "Air",
+        clue2Icon: "water",
+        indonesianPhrase: "Tanah air",
+        trapEnglish: "Soil water",
+        trapExplanation: "Artinya air yang berada di dalam lapisan tanah (groundwater).",
+        answer: "Homeland / Motherland",
+        acceptedAnswers: ["homeland", "motherland", "fatherland", "native land"],
+        exampleEn: "After studying abroad for five years, he finally returned to his homeland.",
+        exampleId: "Setelah belajar di luar negeri selama lima tahun, dia akhirnya kembali ke tanah air."
+      }
+    ];
+
+    // =========================================================================
+    // 3. STATE MANAGEMENT
+    // =========================================================================
+    let questions = [...ORIGINAL_QUESTIONS];
+    let currentIndex = 0;
+    let mode = 'class'; // 'class' | 'quiz'
+    let showHint = false;
+    let isRevealed = false;
+    let isShuffled = false;
+    let score = 0;
+    let answeredIds = new Set();
+
+    // =========================================================================
+    // 4. RENDERING & INTERACTION
+    // =========================================================================
+    function renderQuestion() {
+      const q = questions[currentIndex];
+      const total = questions.length;
+
+      // Update Progress
+      document.getElementById('questionCounter').textContent = `Soal ${currentIndex + 1} / ${total}`;
+      document.getElementById('progressBar').style.width = `${((currentIndex + 1) / total) * 100}%`;
+
+      // Navigation Buttons
+      document.getElementById('btnPrev').disabled = currentIndex === 0;
+      document.getElementById('btnNextText').textContent = currentIndex === total - 1 ? 'Selesai' : 'Selanjutnya';
+
+      // Inject SVG Clues
+      document.getElementById('clue1Graphic').innerHTML = SVG_ICONS[q.clue1Icon] || '';
+      document.getElementById('clue2Graphic').innerHTML = SVG_ICONS[q.clue2Icon] || '';
+
+      // Update Hints
+      renderHints();
+
+      const mysteryBox = document.getElementById('mysteryBox');
+      const revealPanel = document.getElementById('answerRevealPanel');
+      const classControls = document.getElementById('classModeControls');
+      const quizControls = document.getElementById('quizModeControls');
+
+      if (isRevealed) {
+        mysteryBox.className = "w-full max-w-[250px] sm:max-w-[270px] min-h-[214px] sm:min-h-[240px] rounded-2xl border-2 border-emerald-400 bg-emerald-50 p-5 flex flex-col items-center justify-center text-center shadow-md transition-all animate-pop";
+        mysteryBox.innerHTML = `
+          <span class="px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[11px] font-bold line-through mb-1.5">❌ ${q.trapEnglish}</span>
+          <span class="px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-bold uppercase tracking-wider mb-1">✅ Yang Benar</span>
+          <p class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight leading-snug">${q.answer}</p>
+          <p class="text-xs font-bold text-emerald-700 mt-1">(${q.indonesianPhrase})</p>
+        `;
+
+        // Populate Reveal Panel
+        document.getElementById('revealedIndonesianPhrase').textContent = `${q.indonesianPhrase} (${q.clue1Id} + ${q.clue2Id})`;
+        document.getElementById('revealedTrapEnglish').textContent = q.trapEnglish;
+        document.getElementById('revealedTrapNote').textContent = q.trapExplanation;
+        document.getElementById('revealedCorrectEnglish').textContent = q.answer;
+        document.getElementById('revealedExampleEn').textContent = `"${q.exampleEn}"`;
+        document.getElementById('revealedExampleId').textContent = `"${q.exampleId}"`;
+
+        revealPanel.classList.remove('hidden');
+        classControls.classList.add('hidden');
+        quizControls.classList.add('hidden');
+      } else {
+        mysteryBox.className = "w-full max-w-[250px] sm:max-w-[270px] min-h-[214px] sm:min-h-[240px] rounded-2xl border-2 border-dashed border-indigo-300 bg-indigo-50/40 p-5 flex flex-col items-center justify-center text-center transition-all";
+        mysteryBox.innerHTML = `
+          <div class="w-16 h-16 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center text-3xl font-extrabold mb-3">
+            ?
+          </div>
+          <p class="text-sm font-bold text-indigo-950">Natural English</p>
+          <p class="text-xs text-indigo-600/80 mt-1">Bukan terjemahan kata per kata!</p>
+        `;
+
+        revealPanel.classList.add('hidden');
+
+        if (mode === 'class') {
+          classControls.classList.remove('hidden');
+          quizControls.classList.add('hidden');
+        } else {
+          classControls.classList.add('hidden');
+          quizControls.classList.remove('hidden');
+          setupQuizModeOptions(q);
+        }
+      }
+    }
+
+    function renderHints() {
+      const q = questions[currentIndex];
+      const h1 = document.getElementById('clue1HintBox');
+      const h2 = document.getElementById('clue2HintBox');
+      const btnText = document.getElementById('btnHintText');
+
+      if (showHint || isRevealed) {
+        h1.innerHTML = `<span class="px-3 py-1 rounded-lg bg-amber-100 text-amber-950 font-extrabold text-sm sm:text-base">${q.clue1Id}</span>`;
+        h2.innerHTML = `<span class="px-3 py-1 rounded-lg bg-amber-100 text-amber-950 font-extrabold text-sm sm:text-base">${q.clue2Id}</span>`;
+        btnText.textContent = "Sembunyikan Kata Indonesia";
+      } else {
+        h1.innerHTML = `<span class="text-xs text-slate-400 italic">Tebak gambar pertama</span>`;
+        h2.innerHTML = `<span class="text-xs text-slate-400 italic">Tebak gambar kedua</span>`;
+        btnText.textContent = "Tampilkan Kata Indonesia";
+      }
+    }
+
+    function toggleHint() {
+      showHint = !showHint;
+      renderHints();
+    }
+
+    function revealAnswer(awardPoint = false) {
+      const q = questions[currentIndex];
+      if (!isRevealed) {
+        isRevealed = true;
+        if (awardPoint && !answeredIds.has(q.id)) {
+          score++;
+          answeredIds.add(q.id);
+          document.getElementById('scoreValue').textContent = score;
+        }
+        renderQuestion();
+        speakCurrentWord();
+      }
+    }
+
+    // =========================================================================
+    // 5. QUIZ MODE (SMART VALIDATION + MULTIPLE CHOICE)
+    // =========================================================================
+    function setupQuizModeOptions(currentQ) {
+      const input = document.getElementById('studentAnswerInput');
+      const feedback = document.getElementById('quizFeedbackMsg');
+      input.value = '';
+      feedback.textContent = '';
+      feedback.className = 'mt-2.5 text-center text-sm font-semibold min-h-[22px]';
+
+      const distractors = ORIGINAL_QUESTIONS
+        .filter(item => item.id !== currentQ.id)
+        .sort(() => Math.random() - 0.5)
+        .slice(0, 3);
+
+      const choices = [currentQ, ...distractors].sort(() => Math.random() - 0.5);
+      const grid = document.getElementById('multipleChoiceGrid');
+
+      grid.innerHTML = choices.map(choice => `
+        <button
+          type="button"
+          onclick="checkMultipleChoice('${choice.answer.replace(/'/g, "\\'")}')"
+          class="p-3 rounded-xl border-2 border-stone-200 hover:border-indigo-500 hover:bg-indigo-50/50 text-left transition-all flex flex-col"
+        >
+          <span class="font-extrabold text-slate-900 text-sm sm:text-base">${choice.answer}</span>
+          <span class="text-xs text-slate-500">Bukan "${choice.trapEnglish}"</span>
+        </button>
+      `).join('');
+    }
+
+    function submitTypedAnswer(e) {
+      e.preventDefault();
+      const q = questions[currentIndex];
+      const input = document.getElementById('studentAnswerInput');
+      const userVal = input.value.trim().toLowerCase();
+      const feedback = document.getElementById('quizFeedbackMsg');
+
+      if (!userVal) return;
+
+      // Check if user fell into the literal trap!
+      if (userVal === q.trapEnglish.toLowerCase()) {
+        feedback.innerHTML = `⚠️ Ups! <strong>"${q.trapEnglish}"</strong> adalah jebakan terjemahan harfiah! Coba cari istilah Bahasa Inggris yang sebenarnya.`;
+        feedback.className = 'mt-2.5 text-center text-sm font-bold text-amber-700 bg-amber-50 p-2 rounded-lg border border-amber-200';
+        triggerShake(input);
+        return;
+      }
+
+      // Check accepted answers
+      const isMatch = q.acceptedAnswers.some(ans => userVal === ans.toLowerCase()) ||
+                      userVal === q.answer.toLowerCase();
+
+      if (isMatch) {
+        revealAnswer(true);
+      } else {
+        feedback.textContent = `Belum tepat! Coba pikirkan istilah alami untuk "${q.clue1Id} + ${q.clue2Id}".`;
+        feedback.className = 'mt-2.5 text-center text-sm font-bold text-rose-600 min-h-[22px]';
+        triggerShake(input);
+      }
+    }
+
+    function checkMultipleChoice(selectedAnswer) {
+      const q = questions[currentIndex];
+      if (selectedAnswer === q.answer) {
+        revealAnswer(true);
+      } else {
+        const feedback = document.getElementById('quizFeedbackMsg');
+        feedback.textContent = `"${selectedAnswer}" kurang tepat. Perhatikan kembali gabungan kedua gambar di atas!`;
+        feedback.className = 'mt-2.5 text-center text-sm font-bold text-rose-600 min-h-[22px]';
+      }
+    }
+
+    function triggerShake(el) {
+      el.classList.remove('animate-shake');
+      void el.offsetWidth;
+      el.classList.add('animate-shake', 'border-rose-400');
+    }
+
+    // =========================================================================
+    // 6. NAVIGATION, SHUFFLE & MODALS
+    // =========================================================================
+    function setMode(newMode) {
+      mode = newMode;
+      const btnClass = document.getElementById('btnModeClass');
+      const btnQuiz = document.getElementById('btnModeQuiz');
+      const scoreBadge = document.getElementById('scoreBadge');
+
+      if (mode === 'class') {
+        btnClass.className = "px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-indigo-700 shadow-sm";
+        btnQuiz.className = "px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-slate-900";
+        scoreBadge.classList.add('hidden');
+      } else {
+        btnQuiz.className = "px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-indigo-700 shadow-sm";
+        btnClass.className = "px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-slate-900";
+        scoreBadge.classList.remove('hidden');
+      }
+      renderQuestion();
+    }
+
+    function nextQuestion() {
+      if (currentIndex < questions.length - 1) {
+        currentIndex++;
+        isRevealed = false;
+        renderQuestion();
+      } else {
+        const summaryScoreBox = document.getElementById('summaryScoreBox');
+        if (mode === 'quiz') {
+          summaryScoreBox.classList.remove('hidden');
+          document.getElementById('finalScoreText').textContent = `${score} / ${questions.length}`;
+        } else {
+          summaryScoreBox.classList.add('hidden');
+        }
+        document.getElementById('summaryModal').classList.remove('hidden');
+      }
+    }
+
+    function prevQuestion() {
+      if (currentIndex > 0) {
+        currentIndex--;
+        isRevealed = false;
+        renderQuestion();
+      }
+    }
+
+    function shuffleQuestions() {
+      isShuffled = !isShuffled;
+      if (isShuffled) {
+        questions = [...ORIGINAL_QUESTIONS].sort(() => Math.random() - 0.5);
+        document.getElementById('shuffleLabel').textContent = "Acak (Aktif)";
+      } else {
+        questions = [...ORIGINAL_QUESTIONS];
+        document.getElementById('shuffleLabel').textContent = "Urutan Asli";
+      }
+      currentIndex = 0;
+      isRevealed = false;
+      renderQuestion();
+    }
+
+    function restartQuiz() {
+      document.getElementById('summaryModal').classList.add('hidden');
+      currentIndex = 0;
+      isRevealed = false;
+      score = 0;
+      answeredIds.clear();
+      document.getElementById('scoreValue').textContent = '0';
+      renderQuestion();
+    }
+
+    // =========================================================================
+    // 7. TEXT-TO-SPEECH (ENGLISH PRONUNCIATION)
+    // =========================================================================
+    function speakText(text) {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        // Speak primary term if separated by slash
+        const cleanText = text.split('/')[0].trim();
+        const utterance = new SpeechSynthesisUtterance(cleanText);
+        utterance.lang = 'en-US';
+        utterance.rate = 0.92;
+        window.speechSynthesis.speak(utterance);
+      }
+    }
+
+    function speakCurrentWord() {
+      speakText(questions[currentIndex].answer);
+    }
+
+    function speakExampleSentence() {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(questions[currentIndex].exampleEn);
+        utterance.lang = 'en-US';
+        utterance.rate = 0.92;
+        window.speechSynthesis.speak(utterance);
+      }
+    }
+
+    // =========================================================================
+    // 8. MATERI COMPARISON TABLE MODAL
+    // =========================================================================
+    function toggleMateriModal(show) {
+      const modal = document.getElementById('materiModal');
+      if (show) {
+        populateMateriTable();
+        modal.classList.remove('hidden');
+      } else {
+        modal.classList.add('hidden');
+      }
+    }
+
+    function populateMateriTable() {
+      const tbody = document.getElementById('materiTableBody');
+      tbody.innerHTML = ORIGINAL_QUESTIONS.map((item, idx) => `
+        <tr class="hover:bg-stone-50 transition-colors">
+          <td class="py-3 px-3 font-bold text-slate-400">${idx + 1}</td>
+          <td class="py-3 px-3 font-extrabold text-slate-900">
+            ${item.indonesianPhrase}
+            <span class="block text-xs font-normal text-slate-500">(${item.clue1Id} + ${item.clue2Id})</span>
+          </td>
+          <td class="py-3 px-3">
+            <span class="inline-block px-2.5 py-0.5 rounded-md bg-rose-50 text-rose-800 font-bold line-through border border-rose-200">
+              ${item.trapEnglish}
+            </span>
+          </td>
+          <td class="py-3 px-3">
+            <span class="inline-block px-2.5 py-0.5 rounded-md bg-emerald-50 text-emerald-900 font-extrabold border border-emerald-200">
+              ${item.answer}
+            </span>
+          </td>
+          <td class="py-3 px-3 text-center">
+            <button onclick="speakText('${item.answer.replace(/'/g, "\\'")}')" class="p-2 rounded-lg bg-indigo-50 hover:bg-indigo-600 text-indigo-700 hover:text-white transition-all" title="Dengarkan ${item.answer}">
+              🔊
+            </button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    // =========================================================================
+    // 9. KEYBOARD SHORTCUTS
+    // =========================================================================
+    document.addEventListener('keydown', (e) => {
+      if (document.activeElement.tagName === 'INPUT') return;
+
+      if (e.key === 'ArrowRight') {
+        nextQuestion();
+      } else if (e.key === 'ArrowLeft') {
+        prevQuestion();
+      } else if (e.key === ' ' && mode === 'class' && !isRevealed) {
+        e.preventDefault();
+        revealAnswer();
+      }
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      renderQuestion();
+    });
+  </script>
+</body>
+</html>
