@@ -188,7 +188,7 @@
     .btn-outline { background: transparent; border: 2px solid var(--border); color: var(--text); }
     .btn-sm { padding: 8px 12px; font-size: 0.82rem; border-radius: 10px; }
 
-    input[type="text"], input[type="number"], select {
+    input[type="text"], input[type="url"], input[type="number"], select {
       width: 100%;
       padding: 13px 15px;
       border-radius: 14px;
@@ -349,6 +349,54 @@
       font-variant-numeric: tabular-nums;
     }
 
+    /* Presentation Screen Share Viewer */
+    .presentation-card {
+      background: #0f172a;
+      color: #fff;
+      border-radius: var(--radius);
+      overflow: hidden;
+      margin-bottom: 14px;
+      box-shadow: 0 14px 30px rgba(15, 23, 42, 0.22);
+      display: none;
+      flex-direction: column;
+    }
+    .presentation-card.active {
+      display: flex;
+      animation: popIn 0.25s ease;
+    }
+    .presentation-card.fullscreen {
+      position: fixed;
+      inset: 0;
+      z-index: 9990;
+      border-radius: 0;
+      margin: 0;
+      height: 100dvh;
+    }
+    .presentation-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      background: #1e293b;
+      gap: 8px;
+    }
+    .presentation-frame-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      background: #000;
+    }
+    .presentation-card.fullscreen .presentation-frame-wrap {
+      flex: 1;
+      aspect-ratio: unset;
+    }
+    .presentation-frame-wrap iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+      display: block;
+    }
+
     /* Passing Ball Stage */
     .ball-stage {
       background: var(--surface);
@@ -451,16 +499,16 @@
     /* Coach Navigation Tabs */
     .coach-nav {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
       margin-bottom: 14px;
     }
     .coach-nav-btn {
       background: var(--surface);
       border: 2px solid var(--border);
       border-radius: 14px;
-      padding: 10px 6px;
-      font-size: 0.82rem;
+      padding: 9px 4px;
+      font-size: 0.78rem;
       font-weight: 700;
       color: var(--text-muted);
       cursor: pointer;
@@ -783,6 +831,10 @@
           <span>🎲</span>
           <span>Activities</span>
         </button>
+        <button class="coach-nav-btn" id="cnav-slides" onclick="switchCoachTab('slides')">
+          <span>📽️</span>
+          <span>Slides / PDF</span>
+        </button>
         <button class="coach-nav-btn" id="cnav-chat" onclick="switchCoachTab('chat')">
           <span>💬</span>
           <span>Messages</span>
@@ -860,7 +912,46 @@
         </div>
       </div>
 
-      <!-- TAB B: COACH MESSAGES -->
+      <!-- TAB B: PRESENTATION (GOOGLE SLIDES / PDF SHARE SCREEN) -->
+      <div id="ctab-slides" class="hidden">
+        <div class="card">
+          <h3 style="font-size:1.05rem; margin-bottom:4px;">📽️ Share Google Slides or PDF</h3>
+          <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:14px;">
+            Paste a public <b>Google Slides</b> link, <b>Google Drive PDF</b> link, or direct <b>.pdf</b> URL. It will appear live on all students' phones.
+          </p>
+
+          <div class="form-group">
+            <label>Slide Title / Topic (Optional)</label>
+            <input type="text" id="slide-title-input" placeholder="e.g., Lesson 4: Ordering Food" maxlength="40" />
+          </div>
+
+          <div class="form-group">
+            <label>Google Slides or PDF URL</label>
+            <input type="url" id="slide-url-input" placeholder="https://docs.google.com/presentation/d/..." />
+          </div>
+
+          <div style="display:flex; gap:8px;">
+            <button class="btn btn-primary" style="flex:1;" onclick="sharePresentation()">📡 Share to All Screens</button>
+            <button class="btn btn-danger hidden" id="btn-stop-slide" onclick="stopPresentation()">🛑 Stop Sharing</button>
+          </div>
+        </div>
+
+        <!-- Coach Live Preview of Shared Slide -->
+        <div class="presentation-card" id="coach-presentation-card">
+          <div class="presentation-header">
+            <span style="font-size:0.82rem; font-weight:700;" id="coach-pres-title">📽️ Live Preview</span>
+            <div style="display:flex; gap:6px;">
+              <button class="btn btn-soft btn-sm" onclick="toggleFullscreen('coach-presentation-card')">⛶ Fullscreen</button>
+              <button class="btn btn-danger btn-sm" onclick="stopPresentation()">✖ Close</button>
+            </div>
+          </div>
+          <div class="presentation-frame-wrap">
+            <iframe id="coach-pres-iframe" allowfullscreen></iframe>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB C: COACH MESSAGES -->
       <div id="ctab-chat" class="hidden">
         <div class="card" style="padding:12px; margin-bottom:10px;">
           <label style="font-size:0.8rem; font-weight:700; display:block; margin-bottom:6px;">Send Message To:</label>
@@ -894,7 +985,7 @@
         </div>
       </div>
 
-      <!-- TAB C: STUDENT ROSTER -->
+      <!-- TAB D: STUDENT ROSTER -->
       <div id="ctab-students" class="hidden">
         <div class="card">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
@@ -934,6 +1025,22 @@
           <div style="font-size:0.9rem; font-weight:600;">Speak in English!</div>
         </div>
         <div class="timer-clock" id="student-timer-display">00:30</div>
+      </div>
+
+      <!-- Live Presentation Screen from Coach -->
+      <div class="presentation-card" id="student-presentation-card">
+        <div class="presentation-header">
+          <span style="font-size:0.84rem; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" id="student-pres-title">
+            📽️ Coach's Presentation
+          </span>
+          <div style="display:flex; gap:6px; flex-shrink:0;">
+            <a id="student-pres-ext" href="#" target="_blank" rel="noopener" class="btn btn-soft btn-sm" style="text-decoration:none;">↗ Open</a>
+            <button class="btn btn-primary btn-sm" onclick="toggleFullscreen('student-presentation-card')">⛶ Fullscreen</button>
+          </div>
+        </div>
+        <div class="presentation-frame-wrap">
+          <iframe id="student-pres-iframe" allowfullscreen></iframe>
+        </div>
       </div>
 
       <!-- Passing Ball & Spotlight Display -->
@@ -1039,6 +1146,7 @@
     let ballInterval = null;
     let currentBallHolderId = null;
     let pointFriendActive = false;
+    let activePresentation = null; // { title, embedUrl, rawUrl }
     let unreadMessages = 0;
     let activeCoachTab = 'activities';
 
@@ -1105,7 +1213,7 @@
         toast.style.transform = 'translateY(-10px)';
         toast.style.transition = 'all 0.25s ease';
         setTimeout(() => toast.remove(), 260);
-      }, 3600);
+      }, 3400);
     }
 
     async function requestWakeLock() {
@@ -1184,13 +1292,13 @@
     }
 
     /* ==========================================================================
-       4. EMOJI DETECTION & HELPERS
+       4. EMOJI DETECTION, URL EMBED PARSER & HELPERS
        ========================================================================== */
     function isOnlyEmoji(str) {
       const trimmed = str.trim();
       if (!trimmed) return false;
       const noSpace = trimmed.replace(/\s+/g, '');
-      const emojiRegex = /^(?:\p{Extended_Pictographic}|\p{Emoji_Presentation}|️|‍)+$/u;
+      const emojiRegex = /^(?:\p{Extended_Pictographic}|\p{Emoji_Presentation}|\uFE0F|\u200D)+$/u;
       const segmenter = typeof Intl !== 'undefined' && Intl.Segmenter
         ? [...new Intl.Segmenter().segment(noSpace)]
         : [...noSpace];
@@ -1206,6 +1314,43 @@
     function formatTimeNow() {
       const d = new Date();
       return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function convertToEmbedUrl(rawUrl) {
+      let url = rawUrl.trim();
+      if (!/^https?:\/\//i.test(url)) {
+        url = 'https://' + url;
+      }
+
+      // 1. Google Slides URL -> /embed
+      const slidesMatch = url.match(/docs\.google\.com\/presentation\/d\/([a-zA-Z0-9_-]+)/);
+      if (slidesMatch) {
+        return `https://docs.google.com/presentation/d/${slidesMatch[1]}/embed?start=false&loop=false&delayms=3000`;
+      }
+
+      // 2. Google Drive File / PDF URL -> /preview
+      const driveMatch = url.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/);
+      if (driveMatch) {
+        return `https://drive.google.com/file/d/${driveMatch[1]}/preview`;
+      }
+
+      // 3. Google Docs URL -> /preview
+      const docsMatch = url.match(/docs\.google\.com\/document\/d\/([a-zA-Z0-9_-]+)/);
+      if (docsMatch) {
+        return `https://docs.google.com/document/d/${docsMatch[1]}/preview`;
+      }
+
+      // 4. Direct PDF link -> Google Docs Viewer for reliable mobile iframe rendering
+      if (/\.pdf(\?.*)?$/i.test(url)) {
+        return `https://docs.google.com/gview?embedded=true&url=${encodeURIComponent(url)}`;
+      }
+
+      return url;
+    }
+
+    function toggleFullscreen(cardId) {
+      const card = document.getElementById(cardId);
+      card.classList.toggle('fullscreen');
     }
 
     /* ==========================================================================
@@ -1332,6 +1477,7 @@
         isRejoin,
         timerRemaining,
         pointFriendActive,
+        activePresentation,
         onlineStudents: getOnlineStudentsList()
       });
 
@@ -1426,7 +1572,7 @@
 
     function switchCoachTab(tab) {
       activeCoachTab = tab;
-      ['activities', 'chat', 'students'].forEach(t => {
+      ['activities', 'slides', 'chat', 'students'].forEach(t => {
         document.getElementById(`ctab-${t}`).classList.toggle('hidden', t !== tab);
         document.getElementById(`cnav-${t}`).classList.toggle('active', t === tab);
       });
@@ -1440,6 +1586,48 @@
       const badge = document.getElementById('coach-unread-badge');
       badge.textContent = unreadMessages;
       badge.classList.toggle('show', unreadMessages > 0);
+    }
+
+    /* --- Presentation Sharing (Coach) --- */
+    function sharePresentation() {
+      const rawUrl = document.getElementById('slide-url-input').value.trim();
+      const title = document.getElementById('slide-title-input').value.trim() || 'Coach Presentation';
+
+      if (!rawUrl) {
+        showToast('Please paste a Google Slides or PDF link first.', 'warn');
+        return;
+      }
+
+      const embedUrl = convertToEmbedUrl(rawUrl);
+      activePresentation = {
+        title,
+        embedUrl,
+        rawUrl: /^https?:\/\//i.test(rawUrl) ? rawUrl : 'https://' + rawUrl
+      };
+
+      const card = document.getElementById('coach-presentation-card');
+      document.getElementById('coach-pres-title').textContent = `📽️ ${title}`;
+      document.getElementById('coach-pres-iframe').src = embedUrl;
+      card.classList.add('active');
+      document.getElementById('btn-stop-slide').classList.remove('hidden');
+
+      broadcastToAll({
+        type: 'PRESENTATION_START',
+        presentation: activePresentation
+      });
+
+      showToast('📡 Presentation shared to all students!', 'success');
+    }
+
+    function stopPresentation() {
+      activePresentation = null;
+      const card = document.getElementById('coach-presentation-card');
+      card.classList.remove('active', 'fullscreen');
+      document.getElementById('coach-pres-iframe').src = '';
+      document.getElementById('btn-stop-slide').classList.add('hidden');
+
+      broadcastToAll({ type: 'PRESENTATION_STOP' });
+      showToast('Stopped sharing presentation.', 'info');
     }
 
     /* --- Invite Link Sharing --- */
@@ -1569,7 +1757,6 @@
 
       showToast(`👉 ${fromName} pointed at ${target.name}!`, 'indigo');
 
-      // Broadcast notification and spotlight to everyone
       broadcastToAll({
         type: 'FRIEND_POINTED',
         fromId,
@@ -1875,9 +2062,24 @@
             startLocalStudentTimer(data.timerRemaining);
           }
 
+          if (data.activePresentation) {
+            showPresentationOnStudent(data.activePresentation);
+          }
+
           renderPointFriendGrid(data.pointFriendActive, data.onlineStudents || []);
 
           showToast(data.isRejoin ? 'Welcome back to the class!' : `Connected to ${data.coachName}'s class!`, 'success');
+          break;
+
+        case 'PRESENTATION_START':
+          showPresentationOnStudent(data.presentation);
+          showToast(`📽️ Coach shared: ${data.presentation.title}`, 'info');
+          if (navigator.vibrate) navigator.vibrate(80);
+          break;
+
+        case 'PRESENTATION_STOP':
+          hidePresentationOnStudent();
+          showToast('Coach closed the presentation.', 'info');
           break;
 
         case 'ROSTER_UPDATE':
@@ -1994,6 +2196,20 @@
           if (navigator.vibrate) navigator.vibrate(50);
           break;
       }
+    }
+
+    function showPresentationOnStudent(pres) {
+      const card = document.getElementById('student-presentation-card');
+      document.getElementById('student-pres-title').textContent = `📽️ ${pres.title}`;
+      document.getElementById('student-pres-iframe').src = pres.embedUrl;
+      document.getElementById('student-pres-ext').href = pres.rawUrl;
+      card.classList.add('active');
+    }
+
+    function hidePresentationOnStudent() {
+      const card = document.getElementById('student-presentation-card');
+      card.classList.remove('active', 'fullscreen');
+      document.getElementById('student-pres-iframe').src = '';
     }
 
     function renderPointFriendGrid(isActive, onlineStudents) {
