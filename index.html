@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=5.0, user-scalable=yes">
   <title>English Class</title>
   <style>
     * { 
@@ -16,27 +16,35 @@
       user-select: none;
       -webkit-touch-callout: none;
     }
-    body { 
+    html, body { 
       background-color: #0f172a; 
-      height: 100vh; 
+      width: 100%;
+      height: 100%; 
       display: flex; 
       flex-direction: column; 
-      overflow: hidden; 
       color: white; 
+      touch-action: pan-x pan-y pinch-zoom;
     }
     
     /* Area PDF */
     #pdf-container {
       position: relative;
       width: 100%;
-      height: 100%;
+      height: 100vh;
       display: none;
       background-color: #f4f6f9;
+      touch-action: pan-x pan-y pinch-zoom;
+    }
+    #iframe-wrapper {
+      width: 100%;
+      height: 100%;
+      touch-action: pan-x pan-y pinch-zoom;
     }
     iframe {
       width: 100%;
       height: 100%;
       border: none;
+      touch-action: pan-x pan-y pinch-zoom;
     }
 
     /* Pelindung sudut kanan atas untuk memblokir tombol pop-out/download Google Drive */
@@ -73,7 +81,7 @@
       justify-content: center;
       align-items: center;
       text-align: center;
-      height: 100%;
+      height: 100vh;
       padding: 24px;
       background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
     }
@@ -97,7 +105,7 @@
       justify-content: center;
       align-items: center;
       text-align: center;
-      height: 100%;
+      height: 100vh;
       padding: 24px;
       background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
     }
@@ -135,7 +143,7 @@
   <!-- 2. Tampilan saat PDF aktif -->
   <div id="pdf-container">
     <div id="drive-popout-blocker"></div>
-    <div id="iframe-wrapper" style="width:100%; height:100%;"></div>
+    <div id="iframe-wrapper"></div>
   </div>
 
   <!-- 3. Tampilan saat PDF disembunyikan (Ronde 2) -->
@@ -185,7 +193,6 @@
       } catch (err) {}
     }
 
-    // Fallback Keep-Awake untuk iPhone / Safari lama via Silent Audio + NoSleep Loop
     let fallbackAwakeActive = false;
     function enableFallbackWakeLock() {
       if (fallbackAwakeActive) return;
@@ -202,11 +209,6 @@
           oscillator.start();
         }
       } catch (e) {}
-      setInterval(() => {
-        if (document.visibilityState === 'visible') {
-          window.scrollTo(0, 0);
-        }
-      }, 15000);
     }
 
     function activateScreenKeepAlive() {
@@ -255,7 +257,7 @@
 
     document.addEventListener('keyup', (e) => {
       if (e.key === 'PrintScreen') {
-        privacyShield.style.display = 'flex';
+        triggerShield();
         if (navigator.clipboard) {
           navigator.clipboard.writeText('').catch(() => {});
         }
