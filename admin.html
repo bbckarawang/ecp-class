@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kontrol Guru - Kelas Inggris</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background-color: #f1f5f9; padding: 20px; display: flex; justify-content: center; }
+    .card {
+      background: white;
+      width: 100%;
+      max-width: 480px;
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+    }
+    h2 { font-size: 20px; color: #0f172a; margin-bottom: 16px; text-align: center; }
+    
+    .status-badge {
+      text-align: center;
+      padding: 12px;
+      border-radius: 10px;
+      font-weight: bold;
+      margin-bottom: 20px;
+      font-size: 15px;
+    }
+    .status-on { background-color: #dcfce7; color: #166534; border: 1px solid #86efac; }
+    .status-off { background-color: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+
+    label { display: block; font-size: 14px; font-weight: 600; color: #334155; margin-bottom: 6px; }
+    input[type="text"] {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 14px;
+      margin-bottom: 12px;
+    }
+    .btn {
+      width: 100%;
+      padding: 16px;
+      border: none;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: opacity 0.2s;
+      margin-bottom: 12px;
+    }
+    .btn:active { opacity: 0.8; }
+    .btn-save { background-color: #3b82f6; color: white; padding: 12px; font-size: 14px; margin-bottom: 24px; }
+    .btn-show { background-color: #16a34a; color: white; font-size: 18px; }
+    .btn-hide { background-color: #dc2626; color: white; font-size: 18px; }
+    
+    .note { font-size: 12px; color: #64748b; line-height: 1.5; margin-top: 8px; }
+  </style>
+</head>
+<body>
+
+  <div class="card">
+    <h2>🎛️ Panel Kontrol Pengajar</h2>
+
+    <div id="status-display" class="status-badge status-off">
+      Memuat status...
+    </div>
+
+    <label for="drive-link">Link PDF Google Drive:</label>
+    <input type="text" id="drive-link" placeholder="Tempel link Google Drive di sini...">
+    <button class="btn btn-save" id="btn-update-link">Simpan Link PDF</button>
+
+    <hr style="border: 0; border-top: 1px solid #e2e8f0; margin-bottom: 20px;">
+
+    <button class="btn btn-show" id="btn-on">👁️ TAMPILKAN PDF (Ronde 1)</button>
+    <button class="btn btn-hide" id="btn-off">🙈 HILANGKAN PDF (Ronde 2)</button>
+
+    <p class="note">
+      *Pastikan akses file di Google Drive sudah diatur ke <strong>"Siapa saja yang memiliki link" (Anyone with the link)</strong>. Link otomatis diubah ke mode tampilan penuh.
+    </p>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getDatabase, ref, set, update, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAbNfTq4aCp2PYMkXk-hxaxoZJiGhpimck",
+      authDomain: "kelas-inggris.firebaseapp.com",
+      databaseURL: "https://kelas-inggris-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "kelas-inggris",
+      storageBucket: "kelas-inggris.firebasestorage.app",
+      messagingSenderId: "761490020478",
+      appId: "1:761490020478:web:5ed3fb8189a990dfa2a02f"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+    const sessionRef = ref(db, 'kelas_sesi_1');
+
+    const statusDisplay = document.getElementById('status-display');
+    const driveInput = document.getElementById('drive-link');
+
+    // Otomatis ubah link /view menjadi /preview
+    function formatDriveUrl(url) {
+      const match = url.match(/\/d\/([a-zA-Z0-9_-]+)/);
+      if (match && match[1]) {
+        return `https://drive.google.com/file/d/${match[1]}/preview`;
+      }
+      return url;
+    }
+
+    // Pantau perubahan status real-time
+    onValue(sessionRef, (snapshot) => {
+      const data = snapshot.val();
+      if (data) {
+        if (data.pdfUrl && !driveInput.value) {
+          driveInput.value = data.pdfUrl;
+        }
+        if (data.visible) {
+          statusDisplay.textContent = "STATUS: PDF SEDANG TAMPIL DI HP SISWA";
+          statusDisplay.className = "status-badge status-on";
+        } else {
+          statusDisplay.textContent = "STATUS: PDF DISEMBUNYIKAN (LAYAR TERKUNCI)";
+          statusDisplay.className = "status-badge status-off";
+        }
+      } else {
+        // Inisialisasi data pertama kali
+        set(sessionRef, { visible: false, pdfUrl: "" });
+      }
+    });
+
+    // Simpan Link PDF
+    document.getElementById('btn-update-link').addEventListener('click', () => {
+      const rawUrl = driveInput.value.trim();
+      if (!rawUrl) return alert("Masukkan link Google Drive terlebih dahulu!");
+      const cleanUrl = formatDriveUrl(rawUrl);
+      driveInput.value = cleanUrl;
+      update(sessionRef, { pdfUrl: cleanUrl })
+        .then(() => alert("Link PDF berhasil disimpan!"))
+        .catch(err => alert("Error: " + err.message));
+    });
+
+    // Tombol Tampilkan
+    document.getElementById('btn-on').addEventListener('click', () => {
+      const rawUrl = driveInput.value.trim();
+      if (!rawUrl) return alert("Masukkan dan simpan link PDF terlebih dahulu!");
+      const cleanUrl = formatDriveUrl(rawUrl);
+      update(sessionRef, { visible: true, pdfUrl: cleanUrl });
+    });
+
+    // Tombol Hilangkan
+    document.getElementById('btn-off').addEventListener('click', () => {
+      update(sessionRef, { visible: false });
+    });
+  </script>
+</body>
+</html>

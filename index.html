@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Materi Kelas Bahasa Inggris</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background-color: #f4f6f9; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+    
+    /* Area PDF */
+    #pdf-container {
+      width: 100%;
+      height: 100%;
+      display: none;
+    }
+    iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+    }
+
+    /* Area Saat Teks Disembunyikan / Menunggu */
+    #hidden-screen {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      height: 100%;
+      padding: 24px;
+      background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+      color: white;
+    }
+    .icon { font-size: 64px; margin-bottom: 16px; }
+    h1 { font-size: 24px; margin-bottom: 12px; color: #38bdf8; }
+    p { font-size: 16px; line-height: 1.6; color: #cbd5e1; max-width: 400px; }
+    .tips {
+      margin-top: 24px;
+      padding: 14px 18px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      font-size: 14px;
+      color: #fde047;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Tampilan saat PDF aktif -->
+  <div id="pdf-container"></div>
+
+  <!-- Tampilan saat PDF disembunyikan -->
+  <div id="hidden-screen">
+    <div class="icon">💬</div>
+    <h1 id="status-title">Menghubungkan ke kelas...</h1>
+    <p id="status-desc">Mohon tunggu sebentar, materi sedang disiapkan oleh pengajar.</p>
+    <div class="tips" id="tips-box" style="display: none;">
+      💡 <strong>Tips:</strong> Tidak perlu sama persis dengan teks tadi. Lupa kata? Sisipkan saja bahasa Indonesia atau tanya ke teman!
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAbNfTq4aCp2PYMkXk-hxaxoZJiGhpimck",
+      authDomain: "kelas-inggris.firebaseapp.com",
+      databaseURL: "https://kelas-inggris-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "kelas-inggris",
+      storageBucket: "kelas-inggris.firebasestorage.app",
+      messagingSenderId: "761490020478",
+      appId: "1:761490020478:web:5ed3fb8189a990dfa2a02f"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+    const sessionRef = ref(db, 'kelas_sesi_1');
+
+    const pdfContainer = document.getElementById('pdf-container');
+    const hiddenScreen = document.getElementById('hidden-screen');
+    const statusTitle = document.getElementById('status-title');
+    const statusDesc = document.getElementById('status-desc');
+    const tipsBox = document.getElementById('tips-box');
+
+    let currentPdfUrl = "";
+
+    onValue(sessionRef, (snapshot) => {
+      const data = snapshot.val();
+      
+      if (!data) {
+        statusTitle.textContent = "Kelas Belum Dimulai";
+        statusDesc.textContent = "Tunggu instruksi dari pengajar untuk memunculkan materi.";
+        return;
+      }
+
+      if (data.visible === true && data.pdfUrl) {
+        // Munculkan PDF
+        hiddenScreen.style.display = 'none';
+        pdfContainer.style.display = 'block';
+        
+        // Render ulang iframe hanya jika URL berubah agar tidak kedip
+        if (currentPdfUrl !== data.pdfUrl) {
+          currentPdfUrl = data.pdfUrl;
+          pdfContainer.innerHTML = `<iframe src="${data.pdfUrl}" allow="autoplay"></iframe>`;
+        }
+      } else {
+        // Sembunyikan & hapus iframe PDF dari layar siswa
+        pdfContainer.style.display = 'none';
+        pdfContainer.innerHTML = ''; 
+        currentPdfUrl = "";
+
+        hiddenScreen.style.display = 'flex';
+        statusTitle.textContent = "Waktunya Ngobrol Tanpa Teks!";
+        statusDesc.textContent = "Teks percakapan sudah ditutup. Sekarang giliran kamu mempraktikkannya dari ingatan bersama partnermu.";
+        tipsBox.style.display = 'block';
+      }
+    });
+  </script>
+</body>
+</html>
