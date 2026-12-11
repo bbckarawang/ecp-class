@@ -2,14 +2,32 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>English Class</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { background-color: #0f172a; height: 100vh; display: flex; flex-direction: column; overflow: hidden; color: white; }
+    * { 
+      box-sizing: border-box; 
+      margin: 0; 
+      padding: 0; 
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-user-select: none;
+      -moz-user-select: none;
+      -ms-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+    body { 
+      background-color: #0f172a; 
+      height: 100vh; 
+      display: flex; 
+      flex-direction: column; 
+      overflow: hidden; 
+      color: white; 
+    }
     
     /* Area PDF */
     #pdf-container {
+      position: relative;
       width: 100%;
       height: 100%;
       display: none;
@@ -19,6 +37,33 @@
       width: 100%;
       height: 100%;
       border: none;
+    }
+
+    /* Pelindung sudut kanan atas untuk memblokir tombol pop-out/download Google Drive */
+    #drive-popout-blocker {
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 75px;
+      height: 65px;
+      background: transparent;
+      z-index: 20;
+    }
+
+    /* Overlay pelindung layar saat fokus hilang / screenshot attempt */
+    #privacy-shield {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background-color: #0f172a;
+      z-index: 9999;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 24px;
+      color: #38bdf8;
+      font-size: 20px;
+      font-weight: bold;
     }
 
     /* Layar Loading Awal */
@@ -69,19 +114,29 @@
       max-width: 380px;
       line-height: 1.5;
     }
+
+    @media print {
+      body { display: none !important; }
+    }
   </style>
 </head>
-<body>
+<body oncontextmenu="return false;" ondragstart="return false;" onselectstart="return false;">
+
+  <!-- Pelindung Privasi / Anti-Intip -->
+  <div id="privacy-shield">🔒 Screen Protected</div>
 
   <!-- 1. Tampilan Loading Awal -->
   <div id="loading-screen">
     <div class="spinner"></div>
     <h1>Please wait... ⏳</h1>
-    <p>The material is loading. Look at your coach.</p>
+    <p>The material is loading. Look at your teacher.</p>
   </div>
 
   <!-- 2. Tampilan saat PDF aktif -->
-  <div id="pdf-container"></div>
+  <div id="pdf-container">
+    <div id="drive-popout-blocker"></div>
+    <div id="iframe-wrapper" style="width:100%; height:100%;"></div>
+  </div>
 
   <!-- 3. Tampilan saat PDF disembunyikan (Ronde 2) -->
   <div id="hidden-screen">
@@ -113,39 +168,129 @@
 
     const loadingScreen = document.getElementById('loading-screen');
     const pdfContainer = document.getElementById('pdf-container');
+    const iframeWrapper = document.getElementById('iframe-wrapper');
     const hiddenScreen = document.getElementById('hidden-screen');
+    const privacyShield = document.getElementById('privacy-shield');
 
     let currentPdfUrl = "";
-    let hasShownPdf = false; // Penanda apakah siswa sudah sempat melihat PDF
+    let hasShownPdf = false;
 
+    // --- 1. KEEP SCREEN AWAKE (Chrome, Samsung Internet, Safari iPhone) ---
+    let wakeLock = null;
+    async function requestWakeLock() {
+      try {
+        if ('wakeLock' in navigator) {
+          wakeLock = await navigator.wakeLock.request('screen');
+        }
+      } catch (err) {}
+    }
+
+    // Fallback Keep-Awake untuk iPhone / Safari lama via Silent Audio + NoSleep Loop
+    let fallbackAwakeActive = false;
+    function enableFallbackWakeLock() {
+      if (fallbackAwakeActive) return;
+      fallbackAwakeActive = true;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) {
+          const ctx = new AudioCtx();
+          const oscillator = ctx.createOscillator();
+          const gainNode = ctx.createGain();
+          gainNode.gain.value = 0.0001;
+          oscillator.connect(gainNode);
+          gainNode.connect(ctx.destination);
+          oscillator.start();
+        }
+      } catch (e) {}
+      setInterval(() => {
+        if (document.visibilityState === 'visible') {
+          window.scrollTo(0, 0);
+        }
+      }, 15000);
+    }
+
+    function activateScreenKeepAlive() {
+      requestWakeLock();
+      enableFallbackWakeLock();
+    }
+
+    ['touchstart', 'click', 'keydown'].forEach(evt => {
+      document.addEventListener(evt, activateScreenKeepAlive, { passive: true });
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        requestWakeLock();
+        privacyShield.style.display = 'none';
+      } else {
+        privacyShield.style.display = 'flex';
+      }
+    });
+
+    // --- 2. ANTI-SCREENSHOT & ANTI-SAVE ---
+    window.addEventListener('blur', () => {
+      privacyShield.style.display = 'flex';
+    });
+
+    window.addEventListener('focus', () => {
+      privacyShield.style.display = 'none';
+      requestWakeLock();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (
+        e.key === 'PrintScreen' ||
+        (e.ctrlKey && ['s', 'S', 'p', 'P', 'u', 'U'].includes(e.key)) ||
+        (e.metaKey && ['s', 'S', 'p', 'P', 'u', 'U', '3', '4', '5'].includes(e.key)) ||
+        (e.metaKey && e.shiftKey) ||
+        (e.ctrlKey && e.shiftKey && ['I', 'i', 'S', 's'].includes(e.key))
+      ) {
+        e.preventDefault();
+        privacyShield.style.display = 'flex';
+        setTimeout(() => {
+          if (document.hasFocus()) privacyShield.style.display = 'none';
+        }, 1500);
+      }
+    });
+
+    document.addEventListener('keyup', (e) => {
+      if (e.key === 'PrintScreen') {
+        privacyShield.style.display = 'flex';
+        if (navigator.clipboard) {
+          navigator.clipboard.writeText('').catch(() => {});
+        }
+        setTimeout(() => {
+          if (document.hasFocus()) privacyShield.style.display = 'none';
+        }, 1500);
+      }
+    });
+
+    // --- 3. FIREBASE REALTIME LISTENER ---
     onValue(sessionRef, (snapshot) => {
       const data = snapshot.val();
       
       if (!data) return;
 
       if (data.visible === true && data.pdfUrl) {
-        // Saat guru klik TAMPILKAN PDF
         hasShownPdf = true;
         loadingScreen.style.display = 'none';
         hiddenScreen.style.display = 'none';
         pdfContainer.style.display = 'block';
+        activateScreenKeepAlive();
         
         if (currentPdfUrl !== data.pdfUrl) {
           currentPdfUrl = data.pdfUrl;
-          pdfContainer.innerHTML = `<iframe src="${data.pdfUrl}" allow="autoplay"></iframe>`;
+          iframeWrapper.innerHTML = `<iframe src="${data.pdfUrl}" allow="autoplay" sandbox="allow-scripts allow-same-origin"></iframe>`;
         }
       } else {
-        // Saat status OFF
         pdfContainer.style.display = 'none';
-        pdfContainer.innerHTML = ''; 
+        iframeWrapper.innerHTML = ''; 
         currentPdfUrl = "";
 
         if (hasShownPdf) {
-          // Jika sebelumnya PDF sudah tampil lalu dimatikan guru -> muncul pesan "Time to Speak!"
           loadingScreen.style.display = 'none';
           hiddenScreen.style.display = 'flex';
         } else {
-          // Jika baru buka halaman dan guru belum menampilkan PDF -> tetap animasi loading
           loadingScreen.style.display = 'flex';
           hiddenScreen.style.display = 'none';
         }
