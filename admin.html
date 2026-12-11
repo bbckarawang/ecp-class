@@ -54,6 +54,31 @@
     .btn-hide { background-color: #dc2626; color: white; font-size: 18px; }
     
     .note { font-size: 12px; color: #64748b; line-height: 1.5; margin-top: 8px; }
+
+    /* Custom Toast Notification */
+    #toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      background-color: #1e293b;
+      color: white;
+      padding: 12px 24px;
+      border-radius: 50px;
+      font-size: 14px;
+      font-weight: 500;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+      opacity: 0;
+      transition: all 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+      z-index: 999;
+      white-space: nowrap;
+    }
+    #toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+    #toast.error { background-color: #dc2626; }
+    #toast.success { background-color: #16a34a; }
   </style>
 </head>
 <body>
@@ -79,6 +104,9 @@
     </p>
   </div>
 
+  <!-- Elemen Notifikasi Toast -->
+  <div id="toast">Pesan notifikasi</div>
+
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import { getDatabase, ref, set, update, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
@@ -99,8 +127,19 @@
 
     const statusDisplay = document.getElementById('status-display');
     const driveInput = document.getElementById('drive-link');
+    const toastEl = document.getElementById('toast');
+    let toastTimer;
 
-    // Otomatis ubah link /view menjadi /preview
+    // Fungsi Notifikasi Modern
+    function showToast(message, type = 'normal') {
+      clearTimeout(toastTimer);
+      toastEl.textContent = message;
+      toastEl.className = 'show ' + type;
+      toastTimer = setTimeout(() => {
+        toastEl.className = '';
+      }, 2500);
+    }
+
     function formatDriveUrl(url) {
       const match = url.match(/\/d\/([a-zA-Z0-9_-]+)/);
       if (match && match[1]) {
@@ -109,7 +148,6 @@
       return url;
     }
 
-    // Pantau perubahan status real-time
     onValue(sessionRef, (snapshot) => {
       const data = snapshot.val();
       if (data) {
@@ -124,33 +162,31 @@
           statusDisplay.className = "status-badge status-off";
         }
       } else {
-        // Inisialisasi data pertama kali
         set(sessionRef, { visible: false, pdfUrl: "" });
       }
     });
 
-    // Simpan Link PDF
     document.getElementById('btn-update-link').addEventListener('click', () => {
       const rawUrl = driveInput.value.trim();
-      if (!rawUrl) return alert("Masukkan link Google Drive terlebih dahulu!");
+      if (!rawUrl) return showToast("⚠️ Masukkan link Google Drive dulu!", "error");
       const cleanUrl = formatDriveUrl(rawUrl);
       driveInput.value = cleanUrl;
       update(sessionRef, { pdfUrl: cleanUrl })
-        .then(() => alert("Link PDF berhasil disimpan!"))
-        .catch(err => alert("Error: " + err.message));
+        .then(() => showToast("✅ Link PDF berhasil disimpan!", "success"))
+        .catch(err => showToast("❌ Error: " + err.message, "error"));
     });
 
-    // Tombol Tampilkan
     document.getElementById('btn-on').addEventListener('click', () => {
       const rawUrl = driveInput.value.trim();
-      if (!rawUrl) return alert("Masukkan dan simpan link PDF terlebih dahulu!");
+      if (!rawUrl) return showToast("⚠️ Masukkan link PDF dulu!", "error");
       const cleanUrl = formatDriveUrl(rawUrl);
-      update(sessionRef, { visible: true, pdfUrl: cleanUrl });
+      update(sessionRef, { visible: true, pdfUrl: cleanUrl })
+        .then(() => showToast("👁️ PDF ditampilkan ke siswa", "success"));
     });
 
-    // Tombol Hilangkan
     document.getElementById('btn-off').addEventListener('click', () => {
-      update(sessionRef, { visible: false });
+      update(sessionRef, { visible: false })
+        .then(() => showToast("🙈 PDF disembunyikan", "normal"));
     });
   </script>
 </body>
