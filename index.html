@@ -1,18 +1,19 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Materi Kelas Bahasa Inggris</title>
+  <title>English Class</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { background-color: #f4f6f9; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+    body { background-color: #0f172a; height: 100vh; display: flex; flex-direction: column; overflow: hidden; color: white; }
     
     /* Area PDF */
     #pdf-container {
       width: 100%;
       height: 100%;
       display: none;
+      background-color: #f4f6f9;
     }
     iframe {
       width: 100%;
@@ -20,8 +21,8 @@
       border: none;
     }
 
-    /* Area Saat Teks Disembunyikan / Menunggu */
-    #hidden-screen {
+    /* Layar Loading Awal */
+    #loading-screen {
       display: flex;
       flex-direction: column;
       justify-content: center;
@@ -30,33 +31,65 @@
       height: 100%;
       padding: 24px;
       background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
-      color: white;
+    }
+    .spinner {
+      width: 50px;
+      height: 50px;
+      border: 5px solid rgba(56, 189, 248, 0.2);
+      border-top-color: #38bdf8;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin-bottom: 20px;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Layar Saat PDF Ditutup (Ronde 2) */
+    #hidden-screen {
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      height: 100%;
+      padding: 24px;
+      background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
     }
     .icon { font-size: 64px; margin-bottom: 16px; }
-    h1 { font-size: 24px; margin-bottom: 12px; color: #38bdf8; }
-    p { font-size: 16px; line-height: 1.6; color: #cbd5e1; max-width: 400px; }
+    h1 { font-size: 26px; margin-bottom: 12px; color: #38bdf8; }
+    p { font-size: 17px; line-height: 1.6; color: #cbd5e1; max-width: 380px; }
     .tips {
       margin-top: 24px;
       padding: 14px 18px;
       background: rgba(255, 255, 255, 0.08);
       border-radius: 12px;
-      font-size: 14px;
+      font-size: 15px;
       color: #fde047;
+      max-width: 380px;
+      line-height: 1.5;
     }
   </style>
 </head>
 <body>
 
-  <!-- Tampilan saat PDF aktif -->
+  <!-- 1. Tampilan Loading Awal -->
+  <div id="loading-screen">
+    <div class="spinner"></div>
+    <h1>Please wait... ⏳</h1>
+    <p>The material is loading. Look at your coach.</p>
+  </div>
+
+  <!-- 2. Tampilan saat PDF aktif -->
   <div id="pdf-container"></div>
 
-  <!-- Tampilan saat PDF disembunyikan -->
+  <!-- 3. Tampilan saat PDF disembunyikan (Ronde 2) -->
   <div id="hidden-screen">
-    <div class="icon">💬</div>
-    <h1 id="status-title">Menghubungkan ke kelas...</h1>
-    <p id="status-desc">Mohon tunggu sebentar, materi sedang disiapkan oleh pengajar.</p>
-    <div class="tips" id="tips-box" style="display: none;">
-      💡 <strong>Tips:</strong> Tidak perlu sama persis dengan teks tadi. Lupa kata? Sisipkan saja bahasa Indonesia atau tanya ke teman!
+    <div class="icon">🗣️</div>
+    <h1>Time to Speak!</h1>
+    <p>The text is closed. Now, practice the conversation with your partner.</p>
+    <div class="tips">
+      💡 <strong>Don't worry!</strong> You don't need to be 100% same. Just try to speak! 😊
     </div>
   </div>
 
@@ -78,43 +111,44 @@
     const db = getDatabase(app);
     const sessionRef = ref(db, 'kelas_sesi_1');
 
+    const loadingScreen = document.getElementById('loading-screen');
     const pdfContainer = document.getElementById('pdf-container');
     const hiddenScreen = document.getElementById('hidden-screen');
-    const statusTitle = document.getElementById('status-title');
-    const statusDesc = document.getElementById('status-desc');
-    const tipsBox = document.getElementById('tips-box');
 
     let currentPdfUrl = "";
+    let hasShownPdf = false; // Penanda apakah siswa sudah sempat melihat PDF
 
     onValue(sessionRef, (snapshot) => {
       const data = snapshot.val();
       
-      if (!data) {
-        statusTitle.textContent = "Kelas Belum Dimulai";
-        statusDesc.textContent = "Tunggu instruksi dari pengajar untuk memunculkan materi.";
-        return;
-      }
+      if (!data) return;
 
       if (data.visible === true && data.pdfUrl) {
-        // Munculkan PDF
+        // Saat guru klik TAMPILKAN PDF
+        hasShownPdf = true;
+        loadingScreen.style.display = 'none';
         hiddenScreen.style.display = 'none';
         pdfContainer.style.display = 'block';
         
-        // Render ulang iframe hanya jika URL berubah agar tidak kedip
         if (currentPdfUrl !== data.pdfUrl) {
           currentPdfUrl = data.pdfUrl;
           pdfContainer.innerHTML = `<iframe src="${data.pdfUrl}" allow="autoplay"></iframe>`;
         }
       } else {
-        // Sembunyikan & hapus iframe PDF dari layar siswa
+        // Saat status OFF
         pdfContainer.style.display = 'none';
         pdfContainer.innerHTML = ''; 
         currentPdfUrl = "";
 
-        hiddenScreen.style.display = 'flex';
-        statusTitle.textContent = "Waktunya Ngobrol Tanpa Teks!";
-        statusDesc.textContent = "Teks percakapan sudah ditutup. Sekarang giliran kamu mempraktikkannya dari ingatan bersama partnermu.";
-        tipsBox.style.display = 'block';
+        if (hasShownPdf) {
+          // Jika sebelumnya PDF sudah tampil lalu dimatikan guru -> muncul pesan "Time to Speak!"
+          loadingScreen.style.display = 'none';
+          hiddenScreen.style.display = 'flex';
+        } else {
+          // Jika baru buka halaman dan guru belum menampilkan PDF -> tetap animasi loading
+          loadingScreen.style.display = 'flex';
+          hiddenScreen.style.display = 'none';
+        }
       }
     });
   </script>
