@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>Classroom Stage — Landscape Mobile Flashcard & Display Board</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        display: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Dynamic Viewport Lock for Landscape & Mobile Keyboards */
+        html, body {
+            width: 100dvw;
+            height: 100dvh;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        /* Theme Tokens */
+        body[data-theme="dark"] {
+            --bg-canvas: #090d16;
+            --bg-surface: rgba(23, 32, 51, 0.86);
+            --border-subtle: rgba(148, 163, 184, 0.22);
+            --text-primary: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent-ring: rgba(56, 189, 248, 0.45);
+            --input-bg: rgba(15, 23, 42, 0.92);
+        }
+
+        body[data-theme="light"] {
+            --bg-canvas: #ffffff;
+            --bg-surface: rgba(241, 245, 249, 0.92);
+            --border-subtle: rgba(15, 23, 42, 0.14);
+            --text-primary: #090d16;
+            --text-muted: #475569;
+            --accent-ring: rgba(37, 99, 235, 0.35);
+            --input-bg: rgba(255, 255, 255, 0.96);
+        }
+
+        body[data-theme="amber"] {
+            --bg-canvas: #141210;
+            --bg-surface: rgba(38, 33, 28, 0.88);
+            --border-subtle: rgba(251, 191, 36, 0.24);
+            --text-primary: #fef3c7;
+            --text-muted: #d6c5a3;
+            --accent-ring: rgba(251, 191, 36, 0.45);
+            --input-bg: rgba(28, 24, 20, 0.94);
+        }
+
+        .canvas-root {
+            background-color: var(--bg-canvas);
+            color: var(--text-primary);
+            transition: background-color 0.25s ease, color 0.25s ease;
+        }
+
+        .glass-pill {
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+
+        /* Pop-in animation when presenting text to class */
+        @keyframes stagePop {
+            0% {
+                opacity: 0;
+                transform: scale(0.88);
+            }
+            65% {
+                opacity: 1;
+                transform: scale(1.02);
+            }
+            100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        .animate-stage-pop {
+            animation: stagePop 0.32s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        /* Auto-hide HUD controls when idle */
+        .hud-chrome {
+            transition: opacity 0.35s ease, transform 0.35s ease;
+        }
+
+        .hud-idle .hud-chrome {
+            opacity: 0.14;
+        }
+
+        .hud-idle .hud-chrome:hover,
+        .hud-idle .hud-chrome:focus-within {
+            opacity: 1;
+        }
+
+        /* Display Typography Container */
+        #display-text {
+            font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+            font-weight: 800;
+            line-height: 1.08;
+            letter-spacing: -0.025em;
+            word-break: break-word;
+            overflow-wrap: break-word;
+            white-space: pre-wrap;
+            user-select: text;
+        }
+
+        /* Safe area padding for notched mobile devices in landscape */
+        .safe-stage {
+            padding-left: max(1.25rem, env(safe-area-inset-left));
+            padding-right: max(1.25rem, env(safe-area-inset-right));
+            padding-top: max(0.75rem, env(safe-area-inset-top));
+            padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+        }
+    </style>
+</head>
+<body data-theme="dark" class="canvas-root relative flex flex-col justify-between safe-stage">
+
+    <!-- Subtle Non-Blocking Portrait Orientation Banner -->
+    <div id="portrait-banner" class="hidden fixed top-3 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md glass-pill rounded-2xl px-4 py-2.5 shadow-xl flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 text-xs sm:text-sm font-medium">
+            <i class="fa-solid fa-mobile-screen-button -rotate-90 text-sky-400 text-base"></i>
+            <span>Rotate device to <strong>landscape</strong> for best classroom view.</span>
+        </div>
+        <button id="btn-dismiss-portrait" type="button" aria-label="Dismiss orientation tip"
+            class="w-7 h-7 rounded-lg flex items-center justify-center opacity-70 hover:opacity-100 transition">
+            <i class="fa-solid fa-xmark text-xs"></i>
+        </button>
+    </div>
+
+    <!-- Top Floating Presenter Toolbar (Auto-fades when displaying text) -->
+    <header id="top-hud" class="hud-chrome relative z-30 flex items-center justify-between gap-2 pointer-events-auto">
+        <!-- Left: Quick Navigation & History Pill -->
+        <div class="flex items-center gap-1.5">
+            <button id="btn-new-entry" type="button" title="Type new text (or press Enter / tap screen)"
+                class="glass-pill px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 hover:scale-[1.02] active:scale-[0.98] transition shadow-sm">
+                <i class="fa-solid fa-pen-to-square text-sky-400"></i>
+                <span>Type</span>
+            </button>
+
+            <button id="btn-clear-canvas" type="button" title="Clear screen to blank canvas"
+                class="glass-pill px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 hover:scale-[1.02] active:scale-[0.98] transition shadow-sm">
+                <i class="fa-solid fa-eraser opacity-75"></i>
+                <span class="hidden sm:inline">Clear</span>
+            </button>
+
+            <!-- History Prev/Next Controls -->
+            <div id="history-controls" class="hidden glass-pill rounded-xl p-1 flex items-center gap-1 shadow-sm">
+                <button id="btn-prev-card" type="button" title="Previous card"
+                    class="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-white/10 disabled:opacity-30 transition">
+                    <i class="fa-solid fa-chevron-left text-xs"></i>
+                </button>
+                <span id="history-counter" class="text-[11px] font-mono px-1.5 opacity-80">1/1</span>
+                <button id="btn-next-card" type="button" title="Next card"
+                    class="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-white/10 disabled:opacity-30 transition">
+                    <i class="fa-solid fa-chevron-right text-xs"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Right: Display Formatting & Device Controls -->
+        <div class="flex items-center gap-1.5">
+            <!-- Case Toggle (As Typed -> UPPERCASE -> Title Case) -->
+            <button id="btn-case-toggle" type="button" title="Switch text capitalization"
+                class="glass-pill px-2.5 py-2 rounded-xl text-xs font-bold tracking-wide hover:scale-[1.02] active:scale-[0.98] transition shadow-sm">
+                <span id="case-label">Aa</span>
+            </button>
+
+            <!-- Alignment Toggle (Center / Left) -->
+            <button id="btn-align-toggle" type="button" title="Toggle center or left alignment"
+                class="glass-pill w-8 h-8 rounded-xl flex items-center justify-center hover:scale-[1.02] active:scale-[0.98] transition shadow-sm">
+                <i id="align-icon" class="fa-solid fa-align-center text-xs"></i>
+            </button>
+
+            <!-- Theme Cycle Button (Dark / Light / Amber) -->
+            <button id="btn-theme-toggle" type="button" title="Switch display contrast theme"
+                class="glass-pill px-2.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 hover:scale-[1.02] active:scale-[0.98] transition shadow-sm">
+                <i id="theme-icon" class="fa-solid fa-moon text-sky-400"></i>
+                <span id="theme-label" class="hidden md:inline">Dark</span>
+            </button>
+
+            <!-- Wake Lock Toggle -->
+            <button id="btn-wakelock" type="button" title="Keep screen awake while showing class"
+                class="glass-pill px-2.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 hover:scale-[1.02] active:scale-[0.98] transition shadow-sm">
+                <i id="wakelock-icon" class="fa-solid fa-eye text-emerald-400"></i>
+                <span id="wakelock-label" class="hidden sm:inline">Awake</span>
+            </button>
+
+            <!-- Fullscreen Toggle -->
+            <button id="btn-fullscreen" type="button" title="Toggle fullscreen mode"
+                class="glass-pill w-8 h-8 rounded-xl flex items-center justify-center hover:scale-[1.02] active:scale-[0.98] transition shadow-sm">
+                <i id="fullscreen-icon" class="fa-solid fa-expand text-xs"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- CENTER STAGE: Blank Canvas / Giant Auto-Scaled Display Area -->
+    <main id="stage-area" class="flex-1 w-full h-full flex items-center justify-center overflow-hidden relative cursor-pointer px-2 sm:px-6">
+        <!-- Empty Canvas State (Minimalist Prompt) -->
+        <div id="empty-state" class="flex flex-col items-center justify-center text-center max-w-lg px-4 transition-opacity duration-200">
+            <div class="w-12 h-12 rounded-2xl glass-pill flex items-center justify-center mb-3 shadow-sm">
+                <i class="fa-solid fa-keyboard text-lg opacity-75"></i>
+            </div>
+            <p class="text-base sm:text-xl font-bold tracking-tight opacity-85">
+                Tap anywhere or start typing
+            </p>
+            <p class="text-xs sm:text-sm mt-1 opacity-55">
+                Press <kbd class="px-1.5 py-0.5 rounded border border-current/25 font-mono text-[11px]">Enter</kbd> to project giant text across the classroom
+            </p>
+        </div>
+
+        <!-- Giant Auto-Fitted Classroom Text -->
+        <div id="display-wrapper" class="hidden w-full h-full flex items-center justify-center overflow-hidden">
+            <div id="display-text" class="text-center max-w-full"></div>
+        </div>
+    </main>
+
+    <!-- FLOATING COMPOSER BAR (Appears when typing or tapping the canvas) -->
+    <div id="composer-overlay" class="fixed inset-x-0 bottom-0 z-40 p-3 sm:p-5 flex justify-center transition-all duration-200">
+        <form id="composer-form" class="w-full max-w-3xl glass-pill rounded-2xl p-2 shadow-2xl flex items-center gap-2 ring-2 ring-transparent focus-within:ring-sky-400/50"
+              style="background-color: var(--input-bg);">
+            <input id="stage-input" type="text" autocomplete="off" autocorrect="on" spellcheck="true"
+                placeholder="Type a word, phrase, or question and press Enter..."
+                class="flex-1 bg-transparent px-3.5 py-2.5 text-base sm:text-lg font-semibold focus:outline-none placeholder:opacity-45"
+                style="color: var(--text-primary);" />
+
+            <!-- Clear Input Field X Button -->
+            <button id="btn-clear-input" type="button" aria-label="Clear input text"
+                class="hidden w-9 h-9 rounded-xl flex items-center justify-center opacity-60 hover:opacity-100 transition">
+                <i class="fa-solid fa-circle-xmark"></i>
+            </button>
+
+            <!-- Submit / Show Button -->
+            <button type="submit"
+                class="px-4 sm:px-5 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 active:scale-[0.98] text-slate-950 font-extrabold text-xs sm:text-sm tracking-wide transition flex items-center gap-2 shadow-md shrink-0">
+                <span>Show</span>
+                <i class="fa-solid fa-arrow-turn-down rotate-90 text-xs"></i>
+            </button>
+        </form>
+    </div>
+
+    <!-- Subtle Bottom-Right Gesture Hint when Presenting -->
+    <footer id="bottom-hint" class="hud-chrome hidden relative z-20 flex items-center justify-center pointer-events-none">
+        <span class="text-[11px] font-medium opacity-45 tracking-wide">
+            Tap screen to type next prompt • Swipe left/right for history
+        </span>
+    </footer>
+
+    <script>
+        /**
+         * Classroom Stage — Landscape Mobile Flashcard & Display Board
+         * Features binary-search exact bounding-box text auto-scaling,
+         * Screen Wake Lock API, swipe history navigation, and auto-hiding presenter HUD.
+         */
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- State ---
+            const state = {
+                rawText: '',
+                history: [],
+                historyIndex: -1,
+                themeIndex: 0, // 0: dark, 1: light, 2: amber
+                caseMode: 0,   // 0: as-typed, 1: UPPERCASE, 2: Title Case
+                alignMode: 'center', // 'center' | 'left'
+                isComposerOpen: true,
+                wakeLock: null,
+                wakeLockDesired: true,
+                portraitDismissed: false,
+                idleTimer: null,
+            };
+
+            const THEMES = [
+                { id: 'dark', label: 'Dark', icon: 'fa-moon', iconClass: 'text-sky-400' },
+                { id: 'light', label: 'Daylight', icon: 'fa-sun', iconClass: 'text-amber-500' },
+                { id: 'amber', label: 'Chalk', icon: 'fa-chalkboard', iconClass: 'text-amber-300' },
+            ];
+
+            const CASE_MODES = [
+                { label: 'Aa', title: 'As Typed' },
+                { label: 'AA', title: 'ALL CAPS' },
+                { label: 'Tt', title: 'Title Case' },
+            ];
+
+            // --- DOM Elements ---
+            const body = document.body;
+            const stageArea = document.getElementById('stage-area');
+            const emptyState = document.getElementById('empty-state');
+            const displayWrapper = document.getElementById('display-wrapper');
+            const displayText = document.getElementById('display-text');
+
+            const composerOverlay = document.getElementById('composer-overlay');
+            const composerForm = document.getElementById('composer-form');
+            const stageInput = document.getElementById('stage-input');
+            const btnClearInput = document.getElementById('btn-clear-input');
+            const bottomHint = document.getElementById('bottom-hint');
+
+            const historyControls = document.getElementById('history-controls');
+            const historyCounter = document.getElementById('history-counter');
+            const btnPrevCard = document.getElementById('btn-prev-card');
+            const btnNextCard = document.getElementById('btn-next-card');
+
+            const portraitBanner = document.getElementById('portrait-banner');
+
+            // --- Text Formatting Helpers ---
+            function formatText(text) {
+                if (!text) return '';
+                if (state.caseMode === 1) {
+                    return text.toUpperCase();
+                }
+                if (state.caseMode === 2) {
+                    return text.replace(/\w\S*/g, (w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase());
+                }
+                return text;
+            }
+
+            /**
+             * Precision Auto-Fit Typography Algorithm
+             * Uses binary search to calculate the largest possible font size (in px)
+             * that fits cleanly inside the available landscape stage without clipping or overflowing.
+             */
+            function fitTextToStage() {
+                if (!state.rawText || displayWrapper.classList.contains('hidden')) return;
+
+                const formatted = formatText(state.rawText);
+                displayText.textContent = formatted;
+                displayText.style.textAlign = state.alignMode;
+
+                // Measure available container bounds with comfortable classroom margin
+                const containerRect = stageArea.getBoundingClientRect();
+                const maxWidth = Math.max(120, containerRect.width * 0.94);
+                const maxHeight = Math.max(80, containerRect.height * 0.88);
+
+                // Binary search between 18px and 420px
+                let low = 18;
+                let high = Math.min(420, Math.floor(maxHeight * 0.95));
+                let bestFit = low;
+
+                // Temporarily ensure accurate measurement
+                displayText.style.width = 'auto';
+                displayText.style.maxWidth = `${maxWidth}px`;
+
+                while (low <= high) {
+                    const mid = Math.floor((low + high) / 2);
+                    displayText.style.fontSize = `${mid}px`;
+
+                    const fitsWidth = displayText.scrollWidth <= maxWidth + 1;
+                    const fitsHeight = displayText.scrollHeight <= maxHeight + 1;
+
+                    if (fitsWidth && fitsHeight) {
+                        bestFit = mid;
+                        low = mid + 1;
+                    } else {
+                        high = mid - 1;
+                    }
+                }
+
+                displayText.style.fontSize = `${bestFit}px`;
+            }
+
+            // --- Present Text & Manage Composer Visibility ---
+            function presentText(text, addToHistory = true) {
+                const cleaned = text.trim();
+                if (!cleaned) {
+                    clearCanvas();
+                    return;
+                }
+
+                state.rawText = cleaned;
+
+                if (addToHistory) {
+                    // Avoid pushing duplicate consecutive entries
+                    if (state.history[state.historyIndex] !== cleaned) {
+                        state.history = state.history.slice(0, state.historyIndex + 1);
+                        state.history.push(cleaned);
+                        state.historyIndex = state.history.length - 1;
+                    }
+                }
+
+                // Switch from empty state to giant display
+                emptyState.classList.add('hidden');
+                displayWrapper.classList.remove('hidden');
+                bottomHint.classList.remove('hidden');
+
+                // Trigger crisp pop-in animation
+                displayText.classList.remove('animate-stage-pop');
+                void displayText.offsetWidth; // Force reflow
+                displayText.classList.add('animate-stage-pop');
+
+                fitTextToStage();
+                updateHistoryUI();
+                closeComposer();
+                resetIdleTimer();
+            }
+
+            function clearCanvas() {
+                state.rawText = '';
+                displayWrapper.classList.add('hidden');
+                bottomHint.classList.add('hidden');
+                emptyState.classList.remove('hidden');
+                stageInput.value = '';
+                btnClearInput.classList.add('hidden');
+                openComposer(true);
+            }
+
+            function openComposer(clearField = false) {
+                state.isComposerOpen = true;
+                body.classList.remove('hud-idle');
+                clearTimeout(state.idleTimer);
+
+                composerOverlay.classList.remove('translate-y-full', 'opacity-0', 'pointer-events-none');
+                if (clearField) {
+                    stageInput.value = '';
+                } else if (state.rawText) {
+                    stageInput.value = state.rawText;
+                }
+
+                btnClearInput.classList.toggle('hidden', stageInput.value.length === 0);
+
+                // Focus & select existing text so teacher can immediately type new text or edit
+                requestAnimationFrame(() => {
+                    stageInput.focus();
+                    if (!clearField && stageInput.value.length > 0) {
+                        stageInput.select();
+                    }
+                });
+            }
+
+            function closeComposer() {
+                state.isComposerOpen = false;
+                stageInput.blur();
+                composerOverlay.classList.add('translate-y-full', 'opacity-0', 'pointer-events-none');
+            }
+
+            // --- Auto-Fade Idle HUD when Displaying ---
+            function resetIdleTimer() {
+                body.classList.remove('hud-idle');
+                clearTimeout(state.idleTimer);
+                if (!state.isComposerOpen && state.rawText) {
+                    state.idleTimer = setTimeout(() => {
+                        body.classList.add('hud-idle');
+                    }, 2600);
+                }
+            }
+
+            // --- History Navigation ---
+            function updateHistoryUI() {
+                if (state.history.length > 0) {
+                    historyControls.classList.remove('hidden');
+                    historyCounter.textContent = `${state.historyIndex + 1}/${state.history.length}`;
+                    btnPrevCard.disabled = state.historyIndex <= 0;
+                    btnNextCard.disabled = state.historyIndex >= state.history.length - 1;
+                } else {
+                    historyControls.classList.add('hidden');
+                }
+            }
+
+            function navigateHistory(delta) {
+                const target = state.historyIndex + delta;
+                if (target < 0 || target >= state.history.length) return;
+                state.historyIndex = target;
+                presentText(state.history[target], false);
+            }
+
+            btnPrevCard.addEventListener('click', (e) => {
+                e.stopPropagation();
+                navigateHistory(-1);
+            });
+
+            btnNextCard.addEventListener('click', (e) => {
+                e.stopPropagation();
+                navigateHistory(1);
+            });
+
+            // --- Screen Wake Lock API (Keeps Phone Screen Awake in Class) ---
+            async function requestWakeLock() {
+                if (!('wakeLock' in navigator)) {
+                    updateWakeLockUI(false, true);
+                    return;
+                }
+                try {
+                    state.wakeLock = await navigator.wakeLock.request('screen');
+                    updateWakeLockUI(true);
+                    state.wakeLock.addEventListener('release', () => {
+                        if (!state.wakeLockDesired) {
+                            updateWakeLockUI(false);
+                        }
+                    });
+                } catch (err) {
+                    updateWakeLockUI(false);
+                }
+            }
+
+            async function releaseWakeLock() {
+                if (state.wakeLock) {
+                    try {
+                        await state.wakeLock.release();
+                    } catch (e) {}
+                    state.wakeLock = null;
+                }
+                updateWakeLockUI(false);
+            }
+
+            function updateWakeLockUI(active, unsupported = false) {
+                const icon = document.getElementById('wakelock-icon');
+                const label = document.getElementById('wakelock-label');
+                const btn = document.getElementById('btn-wakelock');
+
+                if (unsupported) {
+                    btn.classList.add('hidden');
+                    return;
+                }
+
+                if (active) {
+                    icon.className = 'fa-solid fa-eye text-emerald-400';
+                    label.textContent = 'Awake';
+                    btn.title = 'Screen Wake Lock Active (Tap to allow sleep)';
+                } else {
+                    icon.className = 'fa-solid fa-eye-slash opacity-55';
+                    label.textContent = 'Sleep OK';
+                    btn.title = 'Screen Wake Lock Off (Tap to keep screen awake)';
+                }
+            }
+
+            document.getElementById('btn-wakelock').addEventListener('click', async (e) => {
+                e.stopPropagation();
+                state.wakeLockDesired = !state.wakeLockDesired;
+                if (state.wakeLockDesired) {
+                    await requestWakeLock();
+                } else {
+                    await releaseWakeLock();
+                }
+                resetIdleTimer();
+            });
+
+            // Re-acquire wake lock automatically when returning to tab
+            document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'visible' && state.wakeLockDesired) {
+                    requestWakeLock();
+                }
+            });
+
+            // --- Orientation Detection (Gentle Portrait Prompt) ---
+            function checkOrientation() {
+                const isMobileWidth = window.innerWidth <= 920;
+                const isPortrait = window.innerHeight > window.innerWidth;
+                if (isMobileWidth && isPortrait && !state.portraitDismissed) {
+                    portraitBanner.classList.remove('hidden');
+                } else {
+                    portraitBanner.classList.add('hidden');
+                }
+            }
+
+            document.getElementById('btn-dismiss-portrait').addEventListener('click', (e) => {
+                e.stopPropagation();
+                state.portraitDismissed = true;
+                portraitBanner.classList.add('hidden');
+            });
+
+            // --- Toolbar Button Listeners ---
+            document.getElementById('btn-new-entry').addEventListener('click', (e) => {
+                e.stopPropagation();
+                openComposer(false);
+            });
+
+            document.getElementById('btn-clear-canvas').addEventListener('click', (e) => {
+                e.stopPropagation();
+                clearCanvas();
+            });
+
+            // Theme Cycle
+            document.getElementById('btn-theme-toggle').addEventListener('click', (e) => {
+                e.stopPropagation();
+                state.themeIndex = (state.themeIndex + 1) % THEMES.length;
+                const theme = THEMES[state.themeIndex];
+                body.setAttribute('data-theme', theme.id);
+                document.getElementById('theme-icon').className = `fa-solid ${theme.icon} ${theme.iconClass}`;
+                document.getElementById('theme-label').textContent = theme.label;
+                resetIdleTimer();
+            });
+
+            // Capitalization Case Cycle
+            document.getElementById('btn-case-toggle').addEventListener('click', (e) => {
+                e.stopPropagation();
+                state.caseMode = (state.caseMode + 1) % CASE_MODES.length;
+                const mode = CASE_MODES[state.caseMode];
+                document.getElementById('case-label').textContent = mode.label;
+                fitTextToStage();
+                resetIdleTimer();
+            });
+
+            // Alignment Toggle
+            document.getElementById('btn-align-toggle').addEventListener('click', (e) => {
+                e.stopPropagation();
+                state.alignMode = state.alignMode === 'center' ? 'left' : 'center';
+                const icon = document.getElementById('align-icon');
+                icon.className = state.alignMode === 'center'
+                    ? 'fa-solid fa-align-center text-xs'
+                    : 'fa-solid fa-align-left text-xs';
+                fitTextToStage();
+                resetIdleTimer();
+            });
+
+            // Fullscreen Toggle
+            document.getElementById('btn-fullscreen').addEventListener('click', async (e) => {
+                e.stopPropagation();
+                const icon = document.getElementById('fullscreen-icon');
+                try {
+                    if (!document.fullscreenElement) {
+                        await document.documentElement.requestFullscreen();
+                        icon.className = 'fa-solid fa-compress text-xs';
+                        // Attempt landscape lock if supported by mobile browser
+                        if (screen.orientation && screen.orientation.lock) {
+                            screen.orientation.lock('landscape').catch(() => {});
+                        }
+                    } else {
+                        await document.exitFullscreen();
+                        icon.className = 'fa-solid fa-expand text-xs';
+                    }
+                } catch (err) {
+                    // Fallback gracefully on iOS Safari where requestFullscreen may be restricted
+                }
+                resetIdleTimer();
+            });
+
+            // --- Composer Form & Input Events ---
+            composerForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                presentText(stageInput.value, true);
+            });
+
+            stageInput.addEventListener('input', () => {
+                btnClearInput.classList.toggle('hidden', stageInput.value.length === 0);
+            });
+
+            btnClearInput.addEventListener('click', () => {
+                stageInput.value = '';
+                btnClearInput.classList.add('hidden');
+                stageInput.focus();
+            });
+
+            // Tap anywhere on the stage to open quick composer (or toggle between edit/view)
+            stageArea.addEventListener('click', () => {
+                if (state.isComposerOpen) {
+                    if (state.rawText) {
+                        closeComposer();
+                        resetIdleTimer();
+                    } else {
+                        stageInput.focus();
+                    }
+                } else {
+                    openComposer(false);
+                }
+            });
+
+            // Swipe Left / Right on Stage to Cycle History Cards
+            let touchStartX = 0;
+            let touchStartY = 0;
+
+            stageArea.addEventListener('touchstart', (e) => {
+                if (e.touches.length === 1) {
+                    touchStartX = e.touches[0].clientX;
+                    touchStartY = e.touches[0].clientY;
+                }
+                resetIdleTimer();
+            }, { passive: true });
+
+            stageArea.addEventListener('touchend', (e) => {
+                if (state.isComposerOpen || state.history.length <= 1) return;
+                if (e.changedTouches.length === 1) {
+                    const dx = e.changedTouches[0].clientX - touchStartX;
+                    const dy = e.changedTouches[0].clientY - touchStartY;
+                    if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+                        if (dx < 0) {
+                            navigateHistory(1);  // Swipe left -> newer card
+                        } else {
+                            navigateHistory(-1); // Swipe right -> older card
+                        }
+                    }
+                }
+            }, { passive: true });
+
+            // Global Keyboard Shortcuts (Instant typing on desktop/bluetooth keyboards)
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && state.isComposerOpen && state.rawText) {
+                    closeComposer();
+                    resetIdleTimer();
+                    return;
+                }
+
+                if (!state.isComposerOpen) {
+                    if (e.key === 'ArrowLeft') {
+                        navigateHistory(-1);
+                    } else if (e.key === 'ArrowRight') {
+                        navigateHistory(1);
+                    } else if (e.key === 'Enter') {
+                        e.preventDefault();
+                        openComposer(false);
+                    } else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+                        // Start typing immediately into a fresh prompt
+                        openComposer(true);
+                    }
+                }
+            });
+
+            // Responsive Resize & Orientation Refit
+            let resizeRaf = null;
+            function handleViewportResize() {
+                checkOrientation();
+                if (resizeRaf) cancelAnimationFrame(resizeRaf);
+                resizeRaf = requestAnimationFrame(() => {
+                    fitTextToStage();
+                });
+            }
+
+            window.addEventListener('resize', handleViewportResize);
+            window.addEventListener('orientationchange', handleViewportResize);
+            if (window.visualViewport) {
+                window.visualViewport.addEventListener('resize', handleViewportResize);
+            }
+
+            // Initialize App
+            checkOrientation();
+            requestWakeLock();
+            openComposer(true);
+        });
+    </script>
+</body>
+</html>
